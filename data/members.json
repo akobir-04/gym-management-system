@@ -9,16 +9,16 @@
   },
   {
     "id": "mem_2",
-    "name": "Elena Rostova",
-    "email": "elena@example.com",
+    "name": "Mehrowar Bozidov",
+    "email": "mehr@example.com",
     "plan": "Pro",
     "status": "Active",
     "joinedDate": "2026-10-12"
   },
   {
     "id": "mem_3",
-    "name": "Timur Karimov",
-    "email": "timur@example.com",
+    "name": "Imomdod Odinaev",
+    "email": "imaS@example.com",
     "plan": "Basic",
     "status": "Active",
     "joinedDate": "2026-11-01"
