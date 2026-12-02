@@ -5,19 +5,34 @@ const loadingEl = document.getElementById("members-loading");
 const errorEl = document.getElementById("members-error");
 const membersListEl = document.getElementById("members-list");
 
+// Form & Validation Elements
+const formEl = document.getElementById("member-form");
+const formTitleEl = document.getElementById("form-title");
+const feedbackEl = document.getElementById("form-feedback");
+const memberIdInput = document.getElementById("member-id");
+const nameInput = document.getElementById("full-name");
+const emailInput = document.getElementById("email");
+const planInput = document.getElementById("plan");
+const submitBtn = document.getElementById("submit-btn");
+const cancelEditBtn = document.getElementById("cancel-edit-btn");
+
+const errorNameEl = document.getElementById("error-name");
+const errorEmailEl = document.getElementById("error-email");
+const errorPlanEl = document.getElementById("error-plan");
+
 // 2. Local state cache so we don't make unnecessary repeated API calls
 let membersCache = [];
 
 // 3. Function to turn the members array into HTML cards on the screen
 function renderMembers(members) {
-    if (members.length === 0) {
-        membersListEl.innerHTML = `<p class="status-message">No gym members registered yet.</p>`;
-        return;
-    }
+  if (members.length === 0) {
+    membersListEl.innerHTML = `<p class="status-message">No gym members registered yet.</p>`;
+    return;
+  }
 
-    membersListEl.innerHTML = members
-        .map(
-            (member) => `
+  membersListEl.innerHTML = members
+    .map(
+      (member) => `
       <article class="card member-card" data-id="${member.id}">
         <div class="member-card-header">
           <h3>${member.name}</h3>
@@ -32,26 +47,75 @@ function renderMembers(members) {
         </div>
       </article>
     `
-        )
-        .join("");
+    )
+    .join("");
 }
 
 // 4. Async function to fetch members from our PHP REST API
 async function loadMembers() {
-    loadingEl.classList.remove("hidden");
-    errorEl.classList.add("hidden");
+  loadingEl.classList.remove("hidden");
+  errorEl.classList.add("hidden");
 
-    try {
-        const members = await MembersAPI.getAll();
-        membersCache = members;
-        renderMembers(membersCache);
-    } catch (error) {
-        errorEl.textContent = `Failed to load members: ${error.message}`;
-        errorEl.classList.remove("hidden");
-    } finally {
-        loadingEl.classList.add("hidden");
-    }
+  try {
+    const members = await MembersAPI.getAll();
+    membersCache = members;
+    renderMembers(membersCache);
+  } catch (error) {
+    errorEl.textContent = `Failed to load members: ${error.message}`;
+    errorEl.classList.remove("hidden");
+  } finally {
+    loadingEl.classList.add("hidden");
+  }
 }
 
-// 5. Run loadMembers() as soon as the page loads
+// Show green success or red error banner above the form
+function showFeedback(message, isError = false) {
+  feedbackEl.textContent = message;
+  feedbackEl.classList.remove("hidden", "error", "success");
+  feedbackEl.classList.add(isError ? "error" : "success");
+}
+
+// Validate form inputs before calling the API
+function validateMemberForm(name, email, plan) {
+  // Clear old error messages first
+  errorNameEl.textContent = "";
+  errorEmailEl.textContent = "";
+  errorPlanEl.textContent = "";
+
+  let isValid = true;
+
+  if (name.length < 3) {
+    errorNameEl.textContent = "Full name must be at least 3 characters.";
+    isValid = false;
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(email)) {
+    errorEmailEl.textContent = "Please enter a valid email address.";
+    isValid = false;
+  }
+
+  if (!plan) {
+    errorPlanEl.textContent = "Please select a membership plan.";
+    isValid = false;
+  }
+
+  return isValid;
+}
+
+// Listen for form submission
+formEl.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const name = nameInput.value.trim();
+  const email = emailInput.value.trim();
+  const plan = planInput.value;
+
+  if (!validateMemberForm(name, email, plan)) {
+    showFeedback("Please fix the highlighted errors before saving.", true);
+    return;
+  }
+
+  showFeedback("Validation passed! Ready to connect to API in Part 3.", false);
+});
 loadMembers();
