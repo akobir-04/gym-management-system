@@ -49,6 +49,16 @@ require_once 'includes/header.php';
 
     <!-- Right/Bottom: Members List -->
     <section class="list-section">
+                <!-- Search & Plan Filter Bar -->
+        <div class="filters-bar card">
+            <input type="search" id="search-members" placeholder="Search by name or email...">
+            <select id="filter-plan">
+                <option value="all">All Plans</option>
+                <option value="Basic">Basic</option>
+                <option value="Pro">Pro</option>
+                <option value="VIP">VIP</option>
+            </select>
+        </div>
         <div id="members-loading" class="status-message">Loading members...</div>
         <div id="members-error" class="status-message error hidden"></div>
         <div id="members-list" class="cards-grid"></div>
