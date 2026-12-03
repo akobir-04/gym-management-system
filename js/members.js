@@ -103,10 +103,23 @@ function validateMemberForm(name, email, plan) {
   return isValid;
 }
 
-// Listen for form submission
-formEl.addEventListener("submit", (event) => {
+// Reset form back to "Create New Member" mode
+function resetForm() {
+  formEl.reset();
+  memberIdInput.value = "";
+  formTitleEl.textContent = "Register New Member";
+  submitBtn.textContent = "Save Member";
+  cancelEditBtn.classList.add("hidden");
+  errorNameEl.textContent = "";
+  errorEmailEl.textContent = "";
+  errorPlanEl.textContent = "";
+}
+
+// Handle Create (POST) and Update (PUT) on form submit
+formEl.addEventListener("submit", async (event) => {
   event.preventDefault();
 
+  const existingId = memberIdInput.value;
   const name = nameInput.value.trim();
   const email = emailInput.value.trim();
   const plan = planInput.value;
@@ -116,6 +129,70 @@ formEl.addEventListener("submit", (event) => {
     return;
   }
 
-  showFeedback("Validation passed! Ready to connect to API in Part 3.", false);
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Saving...";
+
+  try {
+    if (existingId) {
+      await MembersAPI.update(existingId, { name, email, plan });
+      showFeedback("Member updated successfully!", false);
+    } else {
+      await MembersAPI.create({ name, email, plan });
+      showFeedback("New member registered successfully!", false);
+    }
+
+    resetForm();
+    await loadMembers();
+  } catch (error) {
+    showFeedback(`Operation failed: ${error.message}`, true);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = memberIdInput.value ? "Update Member" : "Save Member";
+  }
+});
+
+// Cancel Edit button resets the form
+cancelEditBtn.addEventListener("click", () => {
+  resetForm();
+  feedbackEl.classList.add("hidden");
+});
+
+// Event Delegation: Handle Edit & Delete clicks on member cards
+membersListEl.addEventListener("click", async (event) => {
+  const target = event.target;
+
+  // 1. Edit Button Clicked
+  if (target.classList.contains("edit-btn")) {
+    const id = target.dataset.id;
+    const member = membersCache.find((m) => m.id === id);
+    if (!member) return;
+
+    memberIdInput.value = member.id;
+    nameInput.value = member.name;
+    emailInput.value = member.email;
+    planInput.value = member.plan;
+
+    formTitleEl.textContent = `Edit Member: ${member.name}`;
+    submitBtn.textContent = "Update Member";
+    cancelEditBtn.classList.remove("hidden");
+    feedbackEl.classList.add("hidden");
+    formEl.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // 2. Delete Button Clicked
+  if (target.classList.contains("delete-btn")) {
+    const id = target.dataset.id;
+    const confirmed = confirm("Are you sure you want to delete this member?");
+    if (!confirmed) return;
+
+    try {
+      await MembersAPI.remove(id);
+      showFeedback("Member deleted successfully.", false);
+      if (memberIdInput.value === id) resetForm();
+      await loadMembers();
+    } catch (error) {
+      showFeedback(`Delete failed: ${error.message}`, true);
+    }
+  }
 });
 loadMembers();
