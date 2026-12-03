@@ -19,6 +19,8 @@ const cancelEditBtn = document.getElementById("cancel-edit-btn");
 const errorNameEl = document.getElementById("error-name");
 const errorEmailEl = document.getElementById("error-email");
 const errorPlanEl = document.getElementById("error-plan");
+const searchInput = document.getElementById("search-members");
+const filterPlanInput = document.getElementById("filter-plan");
 
 // 2. Local state cache so we don't make unnecessary repeated API calls
 let membersCache = [];
@@ -50,6 +52,24 @@ function renderMembers(members) {
     )
     .join("");
 }
+// Filter cached members by search keyword and selected plan
+function applyFilters() {
+  const query = searchInput.value.trim().toLowerCase();
+  const selectedPlan = filterPlanInput.value;
+
+  const filtered = membersCache.filter((member) => {
+    const matchesSearch =
+      member.name.toLowerCase().includes(query) ||
+      member.email.toLowerCase().includes(query);
+    const matchesPlan = selectedPlan === "all" || member.plan === selectedPlan;
+    return matchesSearch && matchesPlan;
+  });
+
+  renderMembers(filtered);
+}
+
+searchInput.addEventListener("input", applyFilters);
+filterPlanInput.addEventListener("change", applyFilters);
 
 // 4. Async function to fetch members from our PHP REST API
 async function loadMembers() {
@@ -59,7 +79,7 @@ async function loadMembers() {
   try {
     const members = await MembersAPI.getAll();
     membersCache = members;
-    renderMembers(membersCache);
+    applyFilters();
   } catch (error) {
     errorEl.textContent = `Failed to load members: ${error.message}`;
     errorEl.classList.remove("hidden");
