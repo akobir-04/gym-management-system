@@ -7,5 +7,6 @@
             <p>&copy; <?= date('Y') ?> IronPulse Gym Management System. Web Final Project.</p>
         </div>
     </footer>
+    <script src="js/theme.js"></script>
 </body>
 </html>

@@ -8,6 +8,15 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IronPulse Gym Management System</title>
+    <script>
+        try {
+            if (localStorage.getItem("ironpulse-theme") === "dark") {
+                document.documentElement.dataset.theme = "dark";
+            }
+        } catch (error) {
+            console.warn("Theme preference could not be loaded.", error);
+        }
+    </script>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -19,7 +28,15 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <a href="members.php" class="<?= $currentPage === 'members.php' ? 'active' : '' ?>">Members</a>
                 <a href="classes.php" class="<?= $currentPage === 'classes.php' ? 'active' : '' ?>">Classes & Workouts</a>
             </nav>
-            <button id="theme-toggle" class="btn-outline" type="button" aria-label="Toggle theme">Theme</button>
+            <button
+                id="theme-toggle"
+                class="btn-outline theme-toggle"
+                type="button"
+                aria-label="Switch to dark theme"
+                aria-pressed="false"
+            >
+                Dark mode
+            </button>
         </div>
     </header>
     <main class="container main-content">
