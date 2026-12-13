@@ -1,10 +1,150 @@
 // Classes Page Logic (Owned by Student 2: Search, Filter, Pagination & Details Modal)
 import { ClassesAPI } from "../services/api.js";
-import { openDetailsModal } from "./components/modal.js";
+import { Modal } from "./components/modal.js";
 
-// TODO (Student 2):
-// 1. Fetch and render gym classes from ClassesAPI.getAll()
-// 2. Implement live search and category filter using Array.filter()
-// 3. Implement "Load More" pagination
-// 4. Fetch single class details via ClassesAPI.getById(id) and display in modal
-console.log("Classes module loaded.");
+const searchInput = document.getElementById("search-classes");
+const categorySelect = document.getElementById("filter-category");
+const coachSelect = document.getElementById("filter-coach");
+const summaryEl = document.getElementById("classes-summary");
+const loadingEl = document.getElementById("classes-loading");
+const errorEl = document.getElementById("classes-error");
+const classesListEl = document.getElementById("classes-list");
+const loadMoreBtn = document.getElementById("load-more-btn");
+
+const detailsModal = new Modal("classModal");
+
+const PAGE_SIZE = 6;
+let allClasses = [];
+let filteredClasses = [];
+let visibleCount = PAGE_SIZE;
+
+// Populate the Coach dropdown dynamically from the API data
+function populateCoachFilter(classes) {
+    const uniqueCoaches = [...new Set(classes.map((item) => item.coach).filter(Boolean))];
+    coachSelect.innerHTML =
+        `<option value="all">All Coaches</option>` +
+        uniqueCoaches.map((coach) => `<option value="${coach}">${coach}</option>`).join("");
+}
+
+// Render currently visible slice of filtered classes
+function renderClasses() {
+    if (filteredClasses.length === 0) {
+        classesListEl.innerHTML = `<p class="status-message">No classes match your search or filters.</p>`;
+        summaryEl.textContent = "Showing 0 classes";
+        summaryEl.classList.remove("hidden");
+        loadMoreBtn.classList.add("hidden");
+        return;
+    }
+
+    const visibleItems = filteredClasses.slice(0, visibleCount);
+    summaryEl.textContent = `Showing ${visibleItems.length} of ${filteredClasses.length} classes`;
+    summaryEl.classList.remove("hidden");
+
+    classesListEl.innerHTML = visibleItems
+        .map(
+            (item) => `
+      <article class="card class-card" data-id="${item.id}">
+        <div class="class-card-header">
+          <h2>${item.title}</h2>
+          <span class="class-category">${item.category}</span>
+        </div>
+        <p class="class-instructor"><strong>Coach:</strong> ${item.coach}</p>
+        <p class="class-schedule"><strong>Schedule:</strong> ${item.schedule} (${item.duration_mins} min)</p>
+        <p class="class-description">${item.description}</p>
+        <p><strong>Level:</strong> ${item.level} &bull; <strong>Spots left:</strong> ${item.spots_left}/${item.spots_total}</p>
+        <div class="card-actions">
+          <button type="button" class="btn view-details-btn" data-id="${item.id}">View Details</button>
+        </div>
+      </article>
+    `
+        )
+        .join("");
+
+    if (visibleCount < filteredClasses.length) {
+        loadMoreBtn.classList.remove("hidden");
+    } else {
+        loadMoreBtn.classList.add("hidden");
+    }
+}
+
+// Filter cached classes by keyword, category, and coach
+function applyFilters() {
+    const query = searchInput.value.trim().toLowerCase();
+    const category = categorySelect.value;
+    const coach = coachSelect.value;
+
+    filteredClasses = allClasses.filter((item) => {
+        const matchesSearch =
+            item.title.toLowerCase().includes(query) ||
+            item.coach.toLowerCase().includes(query) ||
+            item.description.toLowerCase().includes(query);
+        const matchesCategory = category === "all" || item.category === category;
+        const matchesCoach = coach === "all" || item.coach === coach;
+        return matchesSearch && matchesCategory && matchesCoach;
+    });
+
+    visibleCount = PAGE_SIZE;
+    renderClasses();
+}
+
+// Open details modal for a selected class
+async function openClassDetails(classId) {
+    detailsModal.open(
+        "Class Details",
+        `<p class="status-message">Loading class details...</p>`
+    );
+
+    try {
+        const details = await ClassesAPI.getById(classId);
+        detailsModal.open(
+            details.title,
+            `
+        <p><strong>Category:</strong> ${details.category}</p>
+        <p><strong>Coach:</strong> ${details.coach}</p>
+        <p><strong>Schedule:</strong> ${details.schedule} (${details.duration_mins} min)</p>
+        <p><strong>Level:</strong> ${details.level}</p>
+        <p><strong>Spots Available:</strong> ${details.spots_left}/${details.spots_total}</p>
+        <p>${details.description}</p>
+      `
+        );
+    } catch (error) {
+        detailsModal.open(
+            "Error",
+            `<p class="status-message error">Failed to load details: ${error.message}</p>`
+        );
+    }
+}
+
+// Fetch all classes from the REST API on page load
+async function loadClasses() {
+    loadingEl.classList.remove("hidden");
+    errorEl.classList.add("hidden");
+
+    try {
+        allClasses = await ClassesAPI.getAll();
+        populateCoachFilter(allClasses);
+        applyFilters();
+    } catch (error) {
+        errorEl.textContent = `Failed to load classes: ${error.message}`;
+        errorEl.classList.remove("hidden");
+    } finally {
+        loadingEl.classList.add("hidden");
+    }
+}
+
+searchInput.addEventListener("input", applyFilters);
+categorySelect.addEventListener("change", applyFilters);
+coachSelect.addEventListener("change", applyFilters);
+
+loadMoreBtn.addEventListener("click", () => {
+    visibleCount += PAGE_SIZE;
+    renderClasses();
+});
+
+classesListEl.addEventListener("click", (event) => {
+    const btn = event.target.closest(".view-details-btn");
+    if (!btn) return;
+    openClassDetails(btn.dataset.id);
+});
+
+loadClasses();
