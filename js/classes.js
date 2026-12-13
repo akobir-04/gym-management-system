@@ -20,7 +20,7 @@ let visibleCount = PAGE_SIZE;
 
 // Populate the Coach dropdown dynamically from the API data
 function populateCoachFilter(classes) {
-    const uniqueCoaches = [...new Set(classes.map((item) => item.coach).filter(Boolean))];
+    const uniqueCoaches = [...new Set(classes.map((item) => item.coach))];
     coachSelect.innerHTML =
         `<option value="all">All Coaches</option>` +
         uniqueCoaches.map((coach) => `<option value="${coach}">${coach}</option>`).join("");
@@ -87,34 +87,6 @@ function applyFilters() {
     renderClasses();
 }
 
-// Open details modal for a selected class
-async function openClassDetails(classId) {
-    detailsModal.open(
-        "Class Details",
-        `<p class="status-message">Loading class details...</p>`
-    );
-
-    try {
-        const details = await ClassesAPI.getById(classId);
-        detailsModal.open(
-            details.title,
-            `
-        <p><strong>Category:</strong> ${details.category}</p>
-        <p><strong>Coach:</strong> ${details.coach}</p>
-        <p><strong>Schedule:</strong> ${details.schedule} (${details.duration_mins} min)</p>
-        <p><strong>Level:</strong> ${details.level}</p>
-        <p><strong>Spots Available:</strong> ${details.spots_left}/${details.spots_total}</p>
-        <p>${details.description}</p>
-      `
-        );
-    } catch (error) {
-        detailsModal.open(
-            "Error",
-            `<p class="status-message error">Failed to load details: ${error.message}</p>`
-        );
-    }
-}
-
 // Fetch all classes from the REST API on page load
 async function loadClasses() {
     loadingEl.classList.remove("hidden");
@@ -132,6 +104,36 @@ async function loadClasses() {
     }
 }
 
+// Fetch single class details by ID and open modal
+async function openClassDetails(id) {
+    detailsModal.open({
+        title: "Loading class details...",
+        contentHtml: `<p class="status-message">Fetching class information from API...</p>`
+    });
+
+    try {
+        const item = await ClassesAPI.getById(id);
+        detailsModal.open({
+            title: item.title,
+            contentHtml: `
+        <p style="margin-top: 0.75rem;"><span class="class-category">${item.category}</span> &nbsp; <strong>${item.level}</strong></p>
+        <p style="margin-top: 0.75rem;">${item.description}</p>
+        <hr style="margin: 1rem 0; border-color: var(--border-color);">
+        <p><strong>Coach / Trainer:</strong> ${item.coach}</p>
+        <p><strong>Schedule:</strong> ${item.schedule}</p>
+        <p><strong>Duration:</strong> ${item.duration_mins} minutes</p>
+        <p><strong>Availability:</strong> ${item.spots_left} spots left out of ${item.spots_total}</p>
+      `
+        });
+    } catch (error) {
+        detailsModal.open({
+            title: "Error",
+            contentHtml: `<p class="status-message error">Could not load class details: ${error.message}</p>`
+        });
+    }
+}
+
+// Event Listeners
 searchInput.addEventListener("input", applyFilters);
 categorySelect.addEventListener("change", applyFilters);
 coachSelect.addEventListener("change", applyFilters);
