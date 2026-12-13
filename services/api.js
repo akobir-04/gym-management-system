@@ -61,3 +61,21 @@ export const ClassesAPI = {
     return apiRequest(`${API_CONFIG.ENDPOINTS.CLASSES}?id=${encodeURIComponent(classId)}`);
   }
 };
+
+// --- Bookings API Endpoints (Upgrade A: Live Class Enrollment) ---
+export const BookingsAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.BOOKINGS),
+  getByClass: (classId) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.BOOKINGS}?classId=${encodeURIComponent(classId)}`),
+  getByMember: (memberId) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.BOOKINGS}?memberId=${encodeURIComponent(memberId)}`),
+  create: (bookingData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.BOOKINGS, {
+      method: "POST",
+      body: JSON.stringify(bookingData)
+    }),
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.BOOKINGS}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+};

@@ -2,7 +2,8 @@ export const API_CONFIG = {
   BASE_URL: "./api",
   ENDPOINTS: {
     MEMBERS: "/members.php",
-    CLASSES: "/classes.php"
+    CLASSES: "/classes.php",
+    BOOKINGS: "/bookings.php"
   },
   DEFAULT_HEADERS: {
     "Content-Type": "application/json",
