@@ -519,3 +519,106 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Upgrade A: Class Meta Pills & Live Booking Modal */
+.class-meta-row,
+.modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--soft-color);
+  color: var(--text-color);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.meta-pill.spots-ok {
+  color: var(--success-color);
+}
+
+.meta-pill.spots-low {
+  color: var(--error-color);
+}
+
+.modal-description {
+  margin-top: 0.85rem;
+  color: var(--muted-color);
+}
+
+.modal-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.6rem;
+  background: var(--soft-color);
+  font-size: 0.92rem;
+}
+
+.booking-box,
+.enrolled-section {
+  margin-top: 1.25rem;
+}
+
+.booking-box h3,
+.enrolled-section h3 {
+  font-size: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.booking-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.booking-form select {
+  flex: 1 1 13rem;
+}
+
+.enrolled-list {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.enrolled-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.6rem;
+  background: var(--bg-color);
+}
+
+.enrolled-time {
+  display: block;
+  color: var(--muted-color);
+  font-size: 0.8rem;
+}
+
+.enrolled-empty {
+  color: var(--muted-color);
+  font-size: 0.92rem;
+  font-style: italic;
+}
+
+.btn-sm {
+  min-height: 2rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85rem;
+}

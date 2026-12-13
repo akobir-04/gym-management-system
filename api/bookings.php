@@ -1,0 +1,175 @@
+<?php
+// REST API Endpoint for Live Class Bookings (GET, POST, DELETE)
+// Enforces no double-booking, checks class capacity, and syncs spots_left in classes.json
+header("Content-Type: application/json; charset=UTF-8");
+
+$bookingsFile = __DIR__ . "/../data/bookings.json";
+$classesFile  = __DIR__ . "/../data/classes.json";
+$membersFile  = __DIR__ . "/../data/members.json";
+
+function readJsonFile(string $path): array {
+    if (!is_file($path)) {
+        file_put_contents($path, json_encode([], JSON_PRETTY_PRINT));
+        return [];
+    }
+    $decoded = json_decode(file_get_contents($path), true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+function writeJsonFile(string $path, array $data): void {
+    file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
+}
+
+$bookings = readJsonFile($bookingsFile);
+$method   = $_SERVER["REQUEST_METHOD"];
+
+switch ($method) {
+    case "GET":
+        $classId  = $_GET["classId"] ?? null;
+        $memberId = $_GET["memberId"] ?? null;
+
+        $result = $bookings;
+        if ($classId !== null) {
+            $result = array_values(array_filter(
+                $result,
+                fn($b) => (string)$b["classId"] === (string)$classId
+            ));
+        }
+        if ($memberId !== null) {
+            $result = array_values(array_filter(
+                $result,
+                fn($b) => (string)$b["memberId"] === (string)$memberId
+            ));
+        }
+        echo json_encode($result);
+        break;
+
+    case "POST":
+        $input    = json_decode(file_get_contents("php://input"), true);
+        $memberId = trim((string)($input["memberId"] ?? ""));
+        $classId  = isset($input["classId"]) ? (int)$input["classId"] : 0;
+
+        if ($memberId === "" || $classId <= 0) {
+            http_response_code(400);
+            echo json_encode(["error" => "Both memberId and classId are required."]);
+            exit;
+        }
+
+        // 1. Verify member exists
+        $members = readJsonFile($membersFile);
+        $foundMember = null;
+        foreach ($members as $m) {
+            if ((string)$m["id"] === $memberId) {
+                $foundMember = $m;
+                break;
+            }
+        }
+        if ($foundMember === null) {
+            http_response_code(404);
+            echo json_encode(["error" => "Selected member does not exist."]);
+            exit;
+        }
+
+        // 2. Prevent double-booking
+        foreach ($bookings as $b) {
+            if ((string)$b["memberId"] === $memberId && (int)$b["classId"] === $classId) {
+                http_response_code(409);
+                echo json_encode(["error" => "{$foundMember['name']} is already enrolled in this class."]);
+                exit;
+            }
+        }
+
+        // 3. Verify class exists & has available spots
+        $classes = readJsonFile($classesFile);
+        $classIndex = null;
+        foreach ($classes as $idx => $c) {
+            if ((int)$c["id"] === $classId) {
+                $classIndex = $idx;
+                break;
+            }
+        }
+        if ($classIndex === null) {
+            http_response_code(404);
+            echo json_encode(["error" => "Class not found."]);
+            exit;
+        }
+        if ((int)$classes[$classIndex]["spots_left"] <= 0) {
+            http_response_code(400);
+            echo json_encode(["error" => "This class is currently full."]);
+            exit;
+        }
+
+        // 4. Decrement spots_left and save both JSON files
+        $classes[$classIndex]["spots_left"] = max(0, (int)$classes[$classIndex]["spots_left"] - 1);
+        writeJsonFile($classesFile, $classes);
+
+        $newBooking = [
+            "id"         => uniqid("bk_"),
+            "memberId"   => $foundMember["id"],
+            "memberName" => $foundMember["name"],
+            "memberPlan" => $foundMember["plan"] ?? "Basic",
+            "classId"    => $classId,
+            "classTitle" => $classes[$classIndex]["title"],
+            "bookedAt"   => date("Y-m-d H:i")
+        ];
+        $bookings[] = $newBooking;
+        writeJsonFile($bookingsFile, $bookings);
+
+        http_response_code(201);
+        echo json_encode([
+            "booking"    => $newBooking,
+            "spots_left" => $classes[$classIndex]["spots_left"]
+        ]);
+        break;
+
+    case "DELETE":
+        $id = $_GET["id"] ?? null;
+        if ($id === null || trim($id) === "") {
+            http_response_code(400);
+            echo json_encode(["error" => "Booking ID is required."]);
+            exit;
+        }
+
+        $removedBooking = null;
+        $updatedBookings = [];
+        foreach ($bookings as $b) {
+            if ((string)$b["id"] === (string)$id) {
+                $removedBooking = $b;
+            } else {
+                $updatedBookings[] = $b;
+            }
+        }
+
+        if ($removedBooking === null) {
+            http_response_code(404);
+            echo json_encode(["error" => "Booking not found."]);
+            exit;
+        }
+
+        // Restore 1 spot back to classes.json
+        $classes = readJsonFile($classesFile);
+        $updatedSpots = null;
+        foreach ($classes as &$c) {
+            if ((int)$c["id"] === (int)$removedBooking["classId"]) {
+                $maxSpots = (int)($c["spots_total"] ?? 20);
+                $c["spots_left"] = min($maxSpots, (int)$c["spots_left"] + 1);
+                $updatedSpots = $c["spots_left"];
+                break;
+            }
+        }
+        unset($c);
+
+        writeJsonFile($classesFile, $classes);
+        writeJsonFile($bookingsFile, $updatedBookings);
+
+        echo json_encode([
+            "message"    => "Booking cancelled successfully.",
+            "spots_left" => $updatedSpots
+        ]);
+        break;
+
+    default:
+        header("Allow: GET, POST, DELETE");
+        http_response_code(405);
+        echo json_encode(["error" => "Method not allowed."]);
+}
