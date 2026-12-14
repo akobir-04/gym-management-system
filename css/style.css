@@ -622,3 +622,68 @@ a:focus-visible {
   padding: 0.3rem 0.65rem;
   font-size: 0.85rem;
 }
+
+/* Upgrade B: Front-Desk Check-In & Attendance Panel */
+.members-sidebar {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.btn-success {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.9rem;
+  font-weight: 650;
+  background: #15803d;
+  color: #ffffff;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.btn-success:hover {
+  background: #166534;
+}
+
+.btn-success:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.attendance-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.attendance-header h2 {
+  font-size: 1.15rem;
+}
+
+.attendance-list {
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.attendance-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.55rem;
+  background: var(--bg-color);
+  font-size: 0.9rem;
+}
+
+.attendance-time {
+  color: var(--muted-color);
+  font-size: 0.8rem;
+}

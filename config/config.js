@@ -3,7 +3,8 @@ export const API_CONFIG = {
   ENDPOINTS: {
     MEMBERS: "/members.php",
     CLASSES: "/classes.php",
-    BOOKINGS: "/bookings.php"
+    BOOKINGS: "/bookings.php",
+    ATTENDANCE: "/attendance.php"
   },
   DEFAULT_HEADERS: {
     "Content-Type": "application/json",
