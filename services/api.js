@@ -79,3 +79,17 @@ export const BookingsAPI = {
       method: "DELETE"
     })
 };
+
+// --- Attendance API Endpoints (Upgrade B: Front-Desk Check-In Log) ---
+export const AttendanceAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.ATTENDANCE),
+  getByMember: (memberId) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.ATTENDANCE}?memberId=${encodeURIComponent(memberId)}`),
+  getByDate: (date) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.ATTENDANCE}?date=${encodeURIComponent(date)}`),
+  checkIn: (memberId) =>
+    apiRequest(API_CONFIG.ENDPOINTS.ATTENDANCE, {
+      method: "POST",
+      body: JSON.stringify({ memberId })
+    })
+};
