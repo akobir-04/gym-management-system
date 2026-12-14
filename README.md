@@ -1,4 +1,3 @@
-# gym-management-system
 # IronPulse – Gym Management System
 
 ## Description
@@ -12,20 +11,19 @@ A web-based gym management platform developed using PHP, RESTful JSON APIs, and 
 ## Main Components
 
 - **PHP Application Frame:** Modular server-side layout templates (`includes/header.php`, `includes/footer.php`) managing navigation state and multi-page structure.
-- **RESTful API Layer:** Dedicated backend endpoints (`api/members.php`, `api/classes.php`) providing persistent JSON storage and supporting `GET`, `POST`, `PUT`, and `DELETE` HTTP operations.
+- **RESTful API Layer:** The members endpoint (`api/members.php`) supports `GET`, `POST`, `PUT`, and `DELETE`; the classes endpoint (`api/classes.php`) provides class-list and single-class `GET` responses backed by JSON data.
 - **Asynchronous API Service:** Decoupled ES6 JavaScript service layer (`config/config.js`, `services/api.js`) handling asynchronous `fetch()` calls, HTTP status validation, and error propagation.
 - **Interactive Frontend Views:** Responsive dashboard, member management directory, and workout class catalog built with semantic HTML5, CSS Grid, and Flexbox.
+- **Dashboard Analytics & Theme:** Live registered-member and available-class counts, estimated monthly revenue from active Basic ($29), Pro ($49), and VIP ($79) plans, and a Dark/Light preference saved in browser `localStorage`.
 
 ---
 
 ## Planned Functionality
 
-- **Live Dashboard Analytics:** Automated aggregation of active memberships, tier distributions, and estimated monthly revenue using functional JavaScript array methods (`map`, `filter`, `reduce`).
 - **Member Directory & CRUD Operations:** Full lifecycle management allowing staff to list, register (`POST`), update (`PUT`), and remove (`DELETE`) member records with persistent storage.
 - **Client-Side Form Validation:** Real-time input verification for required fields, name lengths, email formatting, and membership tier selection with inline error feedback.
 - **Class & Workout Explorer:** Dynamic catalog featuring keyword search, category filtering (`Strength`, `HIIT`, `Yoga`, `Cardio`), and incremental pagination ("Load More").
 - **Single-Resource Details View:** On-demand fetching of detailed class schedules, trainer profiles, and capacity limits via itemized REST queries (`GET /api/classes.php?id=:id`) displayed in an accessible modal.
-- **Responsive UI & Theme Toggle:** Mobile-first layout adapting across mobile, tablet, and desktop breakpoints with persistent Dark/Light theme selection.
 
 ---
 

@@ -1,11 +1,11 @@
 <?php
-// Classes & Workouts Page (Owned by Student 2: Search, Filter, Pagination & Details Modal)
+// Classes & Workouts Page (Search, Filter, Pagination, Details Modal & Live Booking)
 require_once 'includes/header.php';
 ?>
 
 <section class="page-header classes-header">
     <h1>Classes & Workouts Explorer</h1>
-    <p>Search, filter by category or coach, and inspect detailed schedules for gym sessions.</p>
+    <p>Search classes, filter by category or coach, view full schedules, and enroll gym members live.</p>
 </section>
 
 <!-- Search, Category & Coach Filter Controls -->
@@ -38,7 +38,7 @@ require_once 'includes/header.php';
     <button id="load-more-btn" class="btn-outline hidden" type="button">Load More Classes</button>
 </div>
 
-<!-- Details Modal (Connected to Modal class in js/components/modal.js) -->
+<!-- Details & Live Booking Modal (Connected to Modal class in js/components/modal.js) -->
 <div id="classModal" class="modal" hidden>
     <div class="modal-dialog">
         <button class="modal-close" type="button" data-modal-close aria-label="Close modal">&times;</button>

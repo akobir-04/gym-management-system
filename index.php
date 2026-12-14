@@ -9,12 +9,26 @@ require_once 'includes/header.php';
 </section>
 
 <!-- Loading & Error States -->
-<div id="dashboard-loading" class="status-message">Loading dashboard statistics...</div>
-<div id="dashboard-error" class="status-message error hidden"></div>
+<div id="dashboard-loading" class="status-message" role="status">Loading dashboard statistics...</div>
+<div id="dashboard-error" class="status-message error hidden" role="alert"></div>
 
 <!-- Summary Cards Grid (Populated by js/dashboard.js) -->
-<section id="stats-grid" class="stats-grid">
-    <!-- Student 3: Render Total Members, Active Classes, Monthly Revenue cards here -->
+<section id="stats-grid" class="stats-grid" aria-label="Gym statistics" aria-busy="true">
+    <article class="card stat-card">
+        <p class="stat-label">Total Members</p>
+        <p id="stat-total-members" class="stat-value">—</p>
+        <p class="stat-description">Registered gym members</p>
+    </article>
+    <article class="card stat-card">
+        <p class="stat-label">Monthly Revenue</p>
+        <p id="stat-monthly-revenue" class="stat-value">—</p>
+        <p class="stat-description">Recurring revenue from active plans</p>
+    </article>
+    <article class="card stat-card">
+        <p class="stat-label">Active Classes</p>
+        <p id="stat-active-classes" class="stat-value">—</p>
+        <p class="stat-description">Available class sessions</p>
+    </article>
 </section>
 
 <script type="module" src="js/dashboard.js"></script>
