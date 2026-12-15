@@ -7,7 +7,7 @@
         "schedule": "Mon, Wed, Fri - 07:30",
         "duration_mins": 60,
         "spots_total": 16,
-        "spots_left": 5,
+        "spots_left": 16,
         "level": "Intermediate",
         "description": "Compound barbell and dumbbell lifts paired with controlled conditioning blocks."
     },
@@ -19,7 +19,7 @@
         "schedule": "Tue, Thu - 08:30",
         "duration_mins": 45,
         "spots_total": 20,
-        "spots_left": 7,
+        "spots_left": 20,
         "level": "All Levels",
         "description": "High-intensity interval circuits using sleds, rowers, and bodyweight drills."
     },
@@ -31,7 +31,7 @@
         "schedule": "Mon, Wed, Fri - 09:30",
         "duration_mins": 60,
         "spots_total": 18,
-        "spots_left": 6,
+        "spots_left": 18,
         "level": "All Levels",
         "description": "Breath-guided movement focused on flexibility, balance, and active recovery."
     },
@@ -43,7 +43,7 @@
         "schedule": "Tue, Thu - 17:30",
         "duration_mins": 60,
         "spots_total": 14,
-        "spots_left": 3,
+        "spots_left": 14,
         "level": "Beginner",
         "description": "Stance, footwork, heavy bag combinations, and defensive guard mechanics."
     },
@@ -55,7 +55,7 @@
         "schedule": "Tue, Thu - 18:45",
         "duration_mins": 45,
         "spots_total": 15,
-        "spots_left": 4,
+        "spots_left": 15,
         "level": "Intermediate",
         "description": "Kettlebell swings, Turkish get-ups, and anti-rotation core stability work."
     },
@@ -67,7 +67,7 @@
         "schedule": "Mon, Wed - 18:00",
         "duration_mins": 50,
         "spots_total": 22,
-        "spots_left": 8,
+        "spots_left": 22,
         "level": "All Levels",
         "description": "Paced climbs, cadence sprints, and endurance intervals on stationary bikes."
     },
@@ -79,7 +79,7 @@
         "schedule": "Sat - 10:00",
         "duration_mins": 50,
         "spots_total": 16,
-        "spots_left": 9,
+        "spots_left": 16,
         "level": "All Levels",
         "description": "Targeted hip, thoracic spine, and shoulder mobility routines to improve range of motion."
     },
@@ -91,7 +91,7 @@
         "schedule": "Mon, Wed, Fri - 19:00",
         "duration_mins": 60,
         "spots_total": 16,
-        "spots_left": 2,
+        "spots_left": 16,
         "level": "Intermediate",
         "description": "Punch-kick combos on pads and bags designed to build stamina and power."
     },
@@ -103,7 +103,7 @@
         "schedule": "Sat - 11:30",
         "duration_mins": 75,
         "spots_total": 12,
-        "spots_left": 4,
+        "spots_left": 12,
         "level": "Advanced",
         "description": "Focused squat, bench press, and deadlift progression with technical form checks."
     }
