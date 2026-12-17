@@ -93,3 +93,17 @@ export const AttendanceAPI = {
       body: JSON.stringify({ memberId })
     })
 };
+
+// --- Trainers API Endpoints (Upgrade C: Coaches Directory & Management) ---
+export const TrainersAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.TRAINERS),
+  create: (trainerData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.TRAINERS, {
+      method: "POST",
+      body: JSON.stringify(trainerData)
+    }),
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.TRAINERS}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+};

@@ -1,0 +1,42 @@
+[
+    {
+        "id": "tr_1",
+        "name": "Daniel Brooks",
+        "specialty": "Strength",
+        "experienceYears": 8,
+        "certification": "CSCS, USAW Level 2",
+        "email": "daniel.brooks@ironpulse.gym",
+        "availability": "Mon–Sat, Mornings & Evenings",
+        "bio": "Former collegiate strength coach specializing in compound barbell mechanics, hypertrophy, and progressive overload programming."
+    },
+    {
+        "id": "tr_2",
+        "name": "Elena Rostova",
+        "specialty": "Cardio",
+        "experienceYears": 6,
+        "certification": "ACE Certified, Spin Pro",
+        "email": "elena.rostova@ironpulse.gym",
+        "availability": "Mon–Thu, Mornings & Evenings",
+        "bio": "Endurance athlete and metabolic conditioning specialist focused on high-energy interval circuits and aerobic performance."
+    },
+    {
+        "id": "tr_3",
+        "name": "Maya Lin",
+        "specialty": "Mobility",
+        "experienceYears": 7,
+        "certification": "RYT-500, FRCms",
+        "email": "maya.lin@ironpulse.gym",
+        "availability": "Mon, Wed, Fri, Sat",
+        "bio": "Yoga instructor and functional range conditioning specialist helping athletes improve joint longevity, posture, and recovery."
+    },
+    {
+        "id": "tr_4",
+        "name": "Tariq Hassan",
+        "specialty": "Combat",
+        "experienceYears": 10,
+        "certification": "NASM-PES, Pro Boxing Coach",
+        "email": "tariq.hassan@ironpulse.gym",
+        "availability": "Mon–Fri, Evenings",
+        "bio": "Veteran boxing and kickboxing trainer teaching crisp footwork, striking fundamentals, and high-output combat conditioning."
+    }
+]

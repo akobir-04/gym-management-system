@@ -58,11 +58,12 @@ function renderClasses() {
 
   classesListEl.innerHTML = visibleItems
     .map((item) => {
+      const enrolledCount = Math.max(0, item.spots_total - item.spots_left);
       const isLowSpots = item.spots_left <= 3;
       const isFull = item.spots_left <= 0;
       const spotsText = isFull
-        ? "Class Full"
-        : `${item.spots_left} / ${item.spots_total} spots left`;
+        ? `Class Full (${item.spots_total} / ${item.spots_total})`
+        : `${enrolledCount} / ${item.spots_total} enrolled`;
 
       return `
         <article class="card class-card" data-id="${item.id}">
@@ -176,7 +177,7 @@ function buildModalContent(item, members, bookings, feedback = null) {
       <span class="class-category">${escapeHtml(item.category)}</span>
       <span class="meta-pill">${escapeHtml(item.level)}</span>
       <span class="meta-pill ${item.spots_left <= 3 ? "spots-low" : "spots-ok"}">
-        ${isFull ? "Full" : `${item.spots_left} / ${item.spots_total} spots left`}
+        ${isFull ? `Class Full (${item.spots_total} / ${item.spots_total})` : `${Math.max(0, item.spots_total - item.spots_left)} / ${item.spots_total} enrolled (${item.spots_left} left)`}
       </span>
     </div>
 
