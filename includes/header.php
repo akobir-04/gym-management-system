@@ -27,6 +27,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <a href="index.php" class="<?= $currentPage === 'index.php' ? 'active' : '' ?>">Dashboard</a>
                 <a href="members.php" class="<?= $currentPage === 'members.php' ? 'active' : '' ?>">Members</a>
                 <a href="classes.php" class="<?= $currentPage === 'classes.php' ? 'active' : '' ?>">Classes & Workouts</a>
+                <a href="trainers.php" class="<?= $currentPage === 'trainers.php' ? 'active' : '' ?>">Trainers</a>
             </nav>
             <button
                 id="theme-toggle"

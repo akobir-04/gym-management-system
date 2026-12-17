@@ -4,7 +4,8 @@ export const API_CONFIG = {
     MEMBERS: "/members.php",
     CLASSES: "/classes.php",
     BOOKINGS: "/bookings.php",
-    ATTENDANCE: "/attendance.php"
+    ATTENDANCE: "/attendance.php",
+    TRAINERS: "/trainers.php"
   },
   DEFAULT_HEADERS: {
     "Content-Type": "application/json",
