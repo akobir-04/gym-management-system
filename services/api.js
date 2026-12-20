@@ -9,6 +9,7 @@ import { API_CONFIG } from "../config/config.js";
 export async function apiRequest(endpoint, options = {}) {
   const url = `${API_CONFIG.BASE_URL}${endpoint}`;
   const config = {
+    credentials: "same-origin",
     headers: API_CONFIG.DEFAULT_HEADERS,
     ...options
   };
@@ -59,7 +60,18 @@ export const ClassesAPI = {
       return Promise.reject(new Error("Invalid class ID"));
     }
     return apiRequest(`${API_CONFIG.ENDPOINTS.CLASSES}?id=${encodeURIComponent(classId)}`);
-  }
+  },
+
+  create: (classData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.CLASSES, {
+      method: "POST",
+      body: JSON.stringify(classData)
+    }),
+
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.CLASSES}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
 };
 
 // --- Bookings API Endpoints (Upgrade A: Live Class Enrollment) ---
@@ -105,5 +117,29 @@ export const TrainersAPI = {
   remove: (id) =>
     apiRequest(`${API_CONFIG.ENDPOINTS.TRAINERS}?id=${encodeURIComponent(id)}`, {
       method: "DELETE"
+    })
+};
+
+// --- Authentication API Endpoints (Partner 1: Session & Role-Based Auth) ---
+export const AuthAPI = {
+  me: () => apiRequest(API_CONFIG.ENDPOINTS.AUTH),
+  login: (credentials) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.AUTH}?action=login`, {
+      method: "POST",
+      body: JSON.stringify(credentials)
+    }),
+  register: (payload) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.AUTH}?action=register`, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  logout: () =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.AUTH}?action=logout`, {
+      method: "POST"
+    }),
+  updatePlan: (plan) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.AUTH}?action=plan`, {
+      method: "PUT",
+      body: JSON.stringify({ plan })
     })
 };

@@ -2,6 +2,7 @@
 // REST API Endpoint for Live Class Bookings (GET, POST, DELETE)
 // Enforces no double-booking, checks class capacity, and syncs spots_left in classes.json
 header("Content-Type: application/json; charset=UTF-8");
+require_once __DIR__ . "/../includes/auth.php";
 
 $bookingsFile = __DIR__ . "/../data/bookings.json";
 $classesFile  = __DIR__ . "/../data/classes.json";
@@ -45,8 +46,11 @@ switch ($method) {
         break;
 
     case "POST":
+        $currentUser = requireApiLogin();
         $input    = json_decode(file_get_contents("php://input"), true);
-        $memberId = trim((string)($input["memberId"] ?? ""));
+        $memberId = ($currentUser["role"] ?? "") === "member"
+            ? trim((string)($currentUser["memberId"] ?? ""))
+            : trim((string)($input["memberId"] ?? ""));
         $classId  = isset($input["classId"]) ? (int)$input["classId"] : 0;
 
         if ($memberId === "" || $classId <= 0) {
@@ -123,6 +127,7 @@ switch ($method) {
         break;
 
     case "DELETE":
+        $currentUser = requireApiLogin();
         $id = $_GET["id"] ?? null;
         if ($id === null || trim($id) === "") {
             http_response_code(400);
@@ -143,6 +148,13 @@ switch ($method) {
         if ($removedBooking === null) {
             http_response_code(404);
             echo json_encode(["error" => "Booking not found."]);
+            exit;
+        }
+
+        // Members can only cancel their own bookings
+        if (($currentUser["role"] ?? "") === "member" && (string)$removedBooking["memberId"] !== (string)($currentUser["memberId"] ?? "")) {
+            http_response_code(403);
+            echo json_encode(["error" => "You can only cancel your own class registrations."]);
             exit;
         }
 
