@@ -1,5 +1,5 @@
 <?php
-// Members Management Page (Admin Only — Owned by Partner 1: Core API, Members CRUD & Form Validation)
+// Members Management Page (Admin Only — Owned by Partner 1: Members CRUD, Billing, Check-In & CSV Export)
 require_once 'includes/auth.php';
 requireAdmin();
 require_once 'includes/header.php';
@@ -7,11 +7,11 @@ require_once 'includes/header.php';
 
 <section class="page-header">
     <h1>Gym Members Management</h1>
-    <p>View, register, update, and remove gym memberships.</p>
+    <p>Register, edit, freeze/reactivate memberships, record monthly payments, log check-ins, and export CSV reports.</p>
 </section>
 
 <div class="members-layout">
-    <!-- Left/Top: Create / Update Member Form + Recent Front-Desk Check-Ins -->
+    <!-- Left Column: Form + Front-Desk Check-Ins + Recent Billing -->
     <div class="members-sidebar">
         <section class="card form-section">
             <h2 id="form-title">Register New Member</h2>
@@ -43,6 +43,15 @@ require_once 'includes/header.php';
                     <small class="field-error" id="error-plan"></small>
                 </div>
 
+                <div class="form-group">
+                    <label for="status">Membership Status *</label>
+                    <select id="status" required>
+                        <option value="Active">Active</option>
+                        <option value="Frozen">Frozen (Paused)</option>
+                        <option value="Expired">Expired</option>
+                    </select>
+                </div>
+
                 <div class="form-actions">
                     <button type="submit" id="submit-btn" class="btn-primary">Save Member</button>
                     <button type="button" id="cancel-edit-btn" class="btn-outline hidden">Cancel Edit</button>
@@ -60,11 +69,21 @@ require_once 'includes/header.php';
                 <li class="enrolled-empty">Loading check-in history...</li>
             </ul>
         </section>
+
+        <!-- Recent Billing & Payments Panel -->
+        <section class="card attendance-panel">
+            <div class="attendance-header">
+                <h2>Recent Payments</h2>
+                <span id="total-collected-badge" class="badge">$0 collected</span>
+            </div>
+            <ul id="payments-feed" class="attendance-list">
+                <li class="enrolled-empty">Loading payment receipts...</li>
+            </ul>
+        </section>
     </div>
 
-    <!-- Right/Bottom: Members List -->
+    <!-- Right Column: Filter Bar, Export CSV & Members List -->
     <section class="list-section">
-                <!-- Search & Plan Filter Bar -->
         <div class="filters-bar card">
             <input type="search" id="search-members" placeholder="Search by name or email...">
             <select id="filter-plan">
@@ -73,7 +92,15 @@ require_once 'includes/header.php';
                 <option value="Pro">Pro</option>
                 <option value="VIP">VIP</option>
             </select>
+            <select id="filter-status">
+                <option value="all">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Frozen">Frozen</option>
+                <option value="Expired">Expired</option>
+            </select>
+            <button type="button" id="export-csv-btn" class="btn-outline btn-sm">Export CSV</button>
         </div>
+
         <div id="members-loading" class="status-message">Loading members...</div>
         <div id="members-error" class="status-message error hidden"></div>
         <div id="members-list" class="cards-grid"></div>

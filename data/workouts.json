@@ -1,0 +1,32 @@
+[
+    {
+        "id": "wk_1",
+        "memberId": "mem_2",
+        "exercise": "Barbell Bench Press",
+        "sets": 4,
+        "reps": 8,
+        "weightKg": 75,
+        "notes": "Clean pause reps on final set",
+        "date": "2026-12-12"
+    },
+    {
+        "id": "wk_2",
+        "memberId": "mem_2",
+        "exercise": "Back Squat",
+        "sets": 4,
+        "reps": 6,
+        "weightKg": 100,
+        "notes": "New 6-rep personal record",
+        "date": "2026-12-15"
+    },
+    {
+        "id": "wk_3",
+        "memberId": "mem_2",
+        "exercise": "Barbell Bench Press",
+        "sets": 4,
+        "reps": 6,
+        "weightKg": 80,
+        "notes": "Increased working weight by 5kg",
+        "date": "2026-12-18"
+    }
+]

@@ -1,4 +1,4 @@
-import { MembersAPI, AttendanceAPI } from "../services/api.js";
+import { MembersAPI, AttendanceAPI, PaymentsAPI } from "../services/api.js";
 
 // 1. Grab the HTML elements we need from members.php
 const loadingEl = document.getElementById("members-loading");
@@ -13,6 +13,7 @@ const memberIdInput = document.getElementById("member-id");
 const nameInput = document.getElementById("full-name");
 const emailInput = document.getElementById("email");
 const planInput = document.getElementById("plan");
+const statusInput = document.getElementById("status");
 const submitBtn = document.getElementById("submit-btn");
 const cancelEditBtn = document.getElementById("cancel-edit-btn");
 
@@ -21,14 +22,21 @@ const errorEmailEl = document.getElementById("error-email");
 const errorPlanEl = document.getElementById("error-plan");
 const searchInput = document.getElementById("search-members");
 const filterPlanInput = document.getElementById("filter-plan");
+const filterStatusInput = document.getElementById("filter-status");
+const exportCsvBtn = document.getElementById("export-csv-btn");
 
-// Attendance Feed Elements
+// Sidebar Feed Elements
 const attendanceFeedEl = document.getElementById("attendance-feed");
 const todayCheckinsBadgeEl = document.getElementById("today-checkins-badge");
+const paymentsFeedEl = document.getElementById("payments-feed");
+const totalCollectedBadgeEl = document.getElementById("total-collected-badge");
 
-// 2. Local state caches so we don't make unnecessary repeated API calls
+// 2. Local state caches
 let membersCache = [];
 let attendanceCache = [];
+let paymentsCache = [];
+
+const PLAN_PRICES = { Basic: 29, Pro: 49, VIP: 79 };
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -46,9 +54,23 @@ function buildAttendanceStats(logs) {
       acc[id] = { visits: 0, lastCheckIn: log.checkedInAt };
     }
     acc[id].visits += 1;
-    // logs come newest-first, so keep the newest timestamp
     if (log.checkedInAt > acc[id].lastCheckIn) {
       acc[id].lastCheckIn = log.checkedInAt;
+    }
+    return acc;
+  }, {});
+}
+
+// Aggregate total paid & latest payment date per member using ES6 .reduce()
+function buildPaymentStats(receipts) {
+  return receipts.reduce((acc, p) => {
+    const id = String(p.memberId);
+    if (!acc[id]) {
+      acc[id] = { totalPaid: 0, lastPaidAt: p.paidAt };
+    }
+    acc[id].totalPaid += Number(p.amount) || 0;
+    if (p.paidAt > acc[id].lastPaidAt) {
+      acc[id].lastPaidAt = p.paidAt;
     }
     return acc;
   }, {});
@@ -59,7 +81,9 @@ function renderAttendanceFeed(logs) {
   if (!attendanceFeedEl || !todayCheckinsBadgeEl) return;
 
   const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate()
+  ).padStart(2, "0")}`;
   const todayCount = logs.filter((entry) => entry.date === todayStr).length;
   todayCheckinsBadgeEl.textContent = `${todayCount} today`;
 
@@ -84,36 +108,77 @@ function renderAttendanceFeed(logs) {
     .join("");
 }
 
-// 3. Function to turn the members array into HTML cards on the screen
+// Render the Recent Payments & Billing sidebar card
+function renderPaymentsFeed(receipts) {
+  if (!paymentsFeedEl || !totalCollectedBadgeEl) return;
+
+  const totalCollected = receipts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  totalCollectedBadgeEl.textContent = `$${totalCollected} collected`;
+
+  const recent = receipts.slice(0, 6);
+  if (recent.length === 0) {
+    paymentsFeedEl.innerHTML = `<li class="enrolled-empty">No payments recorded yet.</li>`;
+    return;
+  }
+
+  paymentsFeedEl.innerHTML = recent
+    .map(
+      (p) => `
+      <li class="attendance-item">
+        <div>
+          <strong>${escapeHtml(p.memberName)}</strong>
+          <span class="meta-pill spots-ok">$${p.amount}</span>
+        </div>
+        <small class="attendance-time">${escapeHtml(p.plan)} &bull; ${escapeHtml(p.paidAt)}</small>
+      </li>
+    `
+    )
+    .join("");
+}
+
+// 3. Render member cards with Status, Visits, Billing & Action Buttons
 function renderMembers(members) {
   if (members.length === 0) {
-    membersListEl.innerHTML = `<p class="status-message">No gym members found.</p>`;
+    membersListEl.innerHTML = `<p class="status-message">No gym members match your filters.</p>`;
     return;
   }
 
   const statsByMember = buildAttendanceStats(attendanceCache);
+  const payByMember = buildPaymentStats(paymentsCache);
 
   membersListEl.innerHTML = members
     .map((member) => {
       const stats = statsByMember[String(member.id)] || { visits: 0, lastCheckIn: null };
+      const billing = payByMember[String(member.id)] || { totalPaid: 0, lastPaidAt: null };
       const visitLabel = `${stats.visits} ${stats.visits === 1 ? "visit" : "visits"}`;
       const lastSeen = stats.lastCheckIn ? escapeHtml(stats.lastCheckIn) : "Not checked in yet";
+      const isActive = String(member.status).toLowerCase() === "active";
+      const statusClass = isActive ? "spots-ok" : "spots-low";
+      const fee = PLAN_PRICES[member.plan] || 29;
 
       return `
         <article class="card member-card" data-id="${escapeHtml(member.id)}">
           <div class="member-card-header">
             <h3>${escapeHtml(member.name)}</h3>
-            <span class="badge">${escapeHtml(member.plan)}</span>
+            <span class="badge">${escapeHtml(member.plan)} ($${fee})</span>
           </div>
           <p><strong>Email:</strong> ${escapeHtml(member.email)}</p>
-          <p><strong>Status:</strong> ${escapeHtml(member.status)}</p>
+          <p>
+            <strong>Status:</strong>
+            <span class="meta-pill ${statusClass}">${escapeHtml(member.status)}</span>
+          </p>
           <p><strong>Joined:</strong> ${escapeHtml(member.joinedDate)}</p>
-          <p><strong>Visits:</strong> <span class="meta-pill spots-ok">${visitLabel}</span></p>
+          <p><strong>Visits:</strong> <span class="meta-pill">${visitLabel}</span> &bull; <strong>Paid:</strong> $${billing.totalPaid}</p>
           <p><strong>Last Check-In:</strong> ${lastSeen}</p>
           <div class="card-actions">
-            <button type="button" class="btn-success checkin-btn" data-id="${escapeHtml(member.id)}">Check In</button>
-            <button type="button" class="btn-outline edit-btn" data-id="${escapeHtml(member.id)}">Edit</button>
-            <button type="button" class="btn-danger delete-btn" data-id="${escapeHtml(member.id)}">Delete</button>
+            <button type="button" class="btn-success btn-sm checkin-btn" data-id="${escapeHtml(member.id)}" ${isActive ? "" : "disabled title='Reactivate membership to check in'"}>
+              Check In
+            </button>
+            <button type="button" class="btn-secondary btn-sm mark-paid-btn" data-id="${escapeHtml(member.id)}">
+              Mark Paid ($${fee})
+            </button>
+            <button type="button" class="btn-outline btn-sm edit-btn" data-id="${escapeHtml(member.id)}">Edit</button>
+            <button type="button" class="btn-danger btn-sm delete-btn" data-id="${escapeHtml(member.id)}">Delete</button>
           </div>
         </article>
       `;
@@ -121,38 +186,78 @@ function renderMembers(members) {
     .join("");
 }
 
-// Filter cached members by search keyword and selected plan
+// Filter cached members by search keyword, plan, and status
 function applyFilters() {
   const query = searchInput.value.trim().toLowerCase();
   const selectedPlan = filterPlanInput.value;
+  const selectedStatus = filterStatusInput ? filterStatusInput.value : "all";
 
   const filtered = membersCache.filter((member) => {
     const matchesSearch =
       member.name.toLowerCase().includes(query) ||
       member.email.toLowerCase().includes(query);
     const matchesPlan = selectedPlan === "all" || member.plan === selectedPlan;
-    return matchesSearch && matchesPlan;
+    const matchesStatus = selectedStatus === "all" || member.status === selectedStatus;
+    return matchesSearch && matchesPlan && matchesStatus;
   });
 
   renderMembers(filtered);
 }
 
+// Export currently cached members directory to CSV file
+function exportMembersToCsv() {
+  if (!membersCache.length) {
+    showFeedback("No members available to export.", true);
+    return;
+  }
+  const statsByMember = buildAttendanceStats(attendanceCache);
+  const payByMember = buildPaymentStats(paymentsCache);
+
+  const headers = ["ID", "Name", "Email", "Plan", "Status", "Joined Date", "Total Visits", "Total Paid ($)"];
+  const rows = membersCache.map((m) => {
+    const visits = statsByMember[String(m.id)]?.visits ?? 0;
+    const paid = payByMember[String(m.id)]?.totalPaid ?? 0;
+    return [m.id, m.name, m.email, m.plan, m.status, m.joinedDate, visits, paid]
+      .map((val) => `"${String(val ?? "").replaceAll('"', '""')}"`)
+      .join(",");
+  });
+
+  const csvContent = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ironpulse-members-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showFeedback(`Exported ${membersCache.length} member records to CSV.`, false);
+}
+
 searchInput.addEventListener("input", applyFilters);
 filterPlanInput.addEventListener("change", applyFilters);
+filterStatusInput?.addEventListener("change", applyFilters);
+exportCsvBtn?.addEventListener("click", exportMembersToCsv);
 
-// 4. Async function to fetch members & attendance in parallel from our PHP REST API
+// 4. Fetch members, attendance & payments in parallel
 async function loadMembers() {
   loadingEl.classList.remove("hidden");
   errorEl.classList.add("hidden");
 
   try {
-    const [members, logs] = await Promise.all([
+    const [members, logs, receipts] = await Promise.all([
       MembersAPI.getAll(),
-      AttendanceAPI.getAll()
+      AttendanceAPI.getAll(),
+      PaymentsAPI.getAll()
     ]);
     membersCache = members;
     attendanceCache = logs;
+    paymentsCache = receipts;
+
     renderAttendanceFeed(attendanceCache);
+    renderPaymentsFeed(paymentsCache);
     applyFilters();
   } catch (error) {
     errorEl.textContent = `Failed to load members: ${error.message}`;
@@ -162,44 +267,38 @@ async function loadMembers() {
   }
 }
 
-// Show green success or red error banner above the form
 function showFeedback(message, isError = false) {
   feedbackEl.textContent = message;
   feedbackEl.classList.remove("hidden", "error", "success");
   feedbackEl.classList.add(isError ? "error" : "success");
 }
 
-// Validate form inputs before calling the API
 function validateMemberForm(name, email, plan) {
   errorNameEl.textContent = "";
   errorEmailEl.textContent = "";
   errorPlanEl.textContent = "";
 
   let isValid = true;
-
   if (name.length < 3) {
     errorNameEl.textContent = "Full name must be at least 3 characters.";
     isValid = false;
   }
-
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailPattern.test(email)) {
     errorEmailEl.textContent = "Please enter a valid email address.";
     isValid = false;
   }
-
   if (!plan) {
     errorPlanEl.textContent = "Please select a membership plan.";
     isValid = false;
   }
-
   return isValid;
 }
 
-// Reset form back to "Create New Member" mode
 function resetForm() {
   formEl.reset();
   memberIdInput.value = "";
+  if (statusInput) statusInput.value = "Active";
   formTitleEl.textContent = "Register New Member";
   submitBtn.textContent = "Save Member";
   cancelEditBtn.classList.add("hidden");
@@ -208,7 +307,6 @@ function resetForm() {
   errorPlanEl.textContent = "";
 }
 
-// Handle Create (POST) and Update (PUT) on form submit
 formEl.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -216,6 +314,7 @@ formEl.addEventListener("submit", async (event) => {
   const name = nameInput.value.trim();
   const email = emailInput.value.trim();
   const plan = planInput.value;
+  const status = statusInput ? statusInput.value : "Active";
 
   if (!validateMemberForm(name, email, plan)) {
     showFeedback("Please fix the highlighted errors before saving.", true);
@@ -227,10 +326,10 @@ formEl.addEventListener("submit", async (event) => {
 
   try {
     if (existingId) {
-      await MembersAPI.update(existingId, { name, email, plan });
+      await MembersAPI.update(existingId, { name, email, plan, status });
       showFeedback("Member updated successfully!", false);
     } else {
-      await MembersAPI.create({ name, email, plan });
+      await MembersAPI.create({ name, email, plan, status });
       showFeedback("New member registered successfully!", false);
     }
 
@@ -244,17 +343,16 @@ formEl.addEventListener("submit", async (event) => {
   }
 });
 
-// Cancel Edit button resets the form
 cancelEditBtn.addEventListener("click", () => {
   resetForm();
   feedbackEl.classList.add("hidden");
 });
 
-// Event Delegation: Handle Check In, Edit & Delete clicks on member cards
+// Event Delegation: Check In, Mark Paid, Edit & Delete clicks
 membersListEl.addEventListener("click", async (event) => {
   const target = event.target;
 
-  // 1. Check In Button Clicked
+  // 1. Check In
   if (target.classList.contains("checkin-btn")) {
     const id = target.dataset.id;
     target.disabled = true;
@@ -274,7 +372,31 @@ membersListEl.addEventListener("click", async (event) => {
     return;
   }
 
-  // 2. Edit Button Clicked
+  // 2. Record Monthly Payment
+  if (target.classList.contains("mark-paid-btn")) {
+    const id = target.dataset.id;
+    const member = membersCache.find((m) => m.id === id);
+    if (!member) return;
+
+    target.disabled = true;
+    target.textContent = "Recording...";
+
+    try {
+      const receipt = await PaymentsAPI.record({ memberId: id, method: "Card" });
+      showFeedback(
+        `Recorded $${receipt.amount} (${receipt.plan}) payment for ${receipt.memberName}!`,
+        false
+      );
+      await loadMembers();
+    } catch (error) {
+      showFeedback(`Payment failed: ${error.message}`, true);
+      target.disabled = false;
+      target.textContent = "Mark Paid";
+    }
+    return;
+  }
+
+  // 3. Edit Member
   if (target.classList.contains("edit-btn")) {
     const id = target.dataset.id;
     const member = membersCache.find((m) => m.id === id);
@@ -284,6 +406,7 @@ membersListEl.addEventListener("click", async (event) => {
     nameInput.value = member.name;
     emailInput.value = member.email;
     planInput.value = member.plan;
+    if (statusInput) statusInput.value = member.status || "Active";
 
     formTitleEl.textContent = `Edit Member: ${member.name}`;
     submitBtn.textContent = "Update Member";
@@ -293,15 +416,17 @@ membersListEl.addEventListener("click", async (event) => {
     return;
   }
 
-  // 3. Delete Button Clicked
+  // 4. Delete Member (with server-side cascade cleanup)
   if (target.classList.contains("delete-btn")) {
     const id = target.dataset.id;
-    const confirmed = confirm("Are you sure you want to delete this member?");
+    const confirmed = confirm(
+      "Delete this member? Their class bookings will also be cancelled and spots reopened."
+    );
     if (!confirmed) return;
 
     try {
       await MembersAPI.remove(id);
-      showFeedback("Member deleted successfully.", false);
+      showFeedback("Member and linked bookings removed successfully.", false);
       if (memberIdInput.value === id) resetForm();
       await loadMembers();
     } catch (error) {
@@ -310,5 +435,4 @@ membersListEl.addEventListener("click", async (event) => {
   }
 });
 
-// 5. Run loadMembers() as soon as the page loads
 loadMembers();

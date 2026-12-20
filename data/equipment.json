@@ -1,0 +1,74 @@
+[
+    {
+        "id": "eq_1",
+        "name": "Commercial Treadmill Pro X5",
+        "zone": "Cardio Zone",
+        "quantity": 6,
+        "status": "Operational",
+        "lastServiced": "2026-11-20",
+        "issueNote": ""
+    },
+    {
+        "id": "eq_2",
+        "name": "Concept2 Rowing Ergometer",
+        "zone": "Cardio Zone",
+        "quantity": 4,
+        "status": "Operational",
+        "lastServiced": "2026-12-01",
+        "issueNote": ""
+    },
+    {
+        "id": "eq_3",
+        "name": "Competition Power Rack",
+        "zone": "Free Weights",
+        "quantity": 4,
+        "status": "Operational",
+        "lastServiced": "2026-11-15",
+        "issueNote": ""
+    },
+    {
+        "id": "eq_4",
+        "name": "Olympic Barbell & Bumper Plates Set",
+        "zone": "Free Weights",
+        "quantity": 8,
+        "status": "Operational",
+        "lastServiced": "2026-12-05",
+        "issueNote": ""
+    },
+    {
+        "id": "eq_5",
+        "name": "Dual Adjustable Cable Crossover",
+        "zone": "Strength Machines",
+        "quantity": 2,
+        "status": "Needs Service",
+        "lastServiced": "2026-09-18",
+        "issueNote": "Left pulley cable squeaks under heavy load."
+    },
+    {
+        "id": "eq_6",
+        "name": "45-Degree Plate-Loaded Leg Press",
+        "zone": "Strength Machines",
+        "quantity": 2,
+        "status": "Operational",
+        "lastServiced": "2026-11-28",
+        "issueNote": ""
+    },
+    {
+        "id": "eq_7",
+        "name": "Cast Iron Kettlebell Rack (8kg–32kg)",
+        "zone": "Functional Studio",
+        "quantity": 12,
+        "status": "Operational",
+        "lastServiced": "2026-10-30",
+        "issueNote": ""
+    },
+    {
+        "id": "eq_8",
+        "name": "Heavy Boxing Bags (Leather 45kg)",
+        "zone": "Functional Studio",
+        "quantity": 5,
+        "status": "Operational",
+        "lastServiced": "2026-12-02",
+        "issueNote": ""
+    }
+]

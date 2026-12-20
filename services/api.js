@@ -143,3 +143,98 @@ export const AuthAPI = {
       body: JSON.stringify({ plan })
     })
 };
+
+// --- Payments & Billing API Endpoints ---
+export const PaymentsAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.PAYMENTS),
+  getByMember: (memberId) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.PAYMENTS}?memberId=${encodeURIComponent(memberId)}`),
+  record: (paymentData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.PAYMENTS, {
+      method: "POST",
+      body: JSON.stringify(paymentData)
+    }),
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.PAYMENTS}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+};
+
+// --- Equipment & Maintenance API Endpoints ---
+export const EquipmentAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.EQUIPMENT),
+  create: (itemData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.EQUIPMENT, {
+      method: "POST",
+      body: JSON.stringify(itemData)
+    }),
+  update: (id, payload) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.EQUIPMENT}?id=${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload)
+    }),
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.EQUIPMENT}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+};
+
+// --- Personal Workout & PR Logs API Endpoints ---
+export const WorkoutsAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.WORKOUTS),
+  create: (workoutData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.WORKOUTS, {
+      method: "POST",
+      body: JSON.stringify(workoutData)
+    }),
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.WORKOUTS}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+};
+
+// --- Gym Announcements API Endpoints ---
+export const AnnouncementsAPI = {
+  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.ANNOUNCEMENTS),
+  create: (announcementData) =>
+    apiRequest(API_CONFIG.ENDPOINTS.ANNOUNCEMENTS, {
+      method: "POST",
+      body: JSON.stringify(announcementData)
+    }),
+  remove: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.ANNOUNCEMENTS}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    })
+};
+
+// --- Public External Fitness API (Wger REST API) ---
+export const ExerciseLibraryAPI = {
+  async fetchExercises() {
+    const response = await fetch(API_CONFIG.EXTERNAL.WGER_EXERCISES, {
+      headers: { Accept: "application/json" }
+    });
+    if (!response.ok) {
+      throw new Error(`Wger Exercise API error (${response.status})`);
+    }
+    const data = await response.json();
+    const results = Array.isArray(data.results) ? data.results : [];
+
+    return results
+      .map((item) => {
+        const translation =
+          (item.translations || []).find((t) => t.language === 2) ||
+          (item.translations || [])[0] ||
+          {};
+        const rawDesc = String(translation.description || "").replace(/<[^>]+>/g, "").trim();
+        return {
+          id: item.id,
+          name: translation.name || "Gym Exercise",
+          category: item.category?.name || "General",
+          muscles: (item.muscles || []).map((m) => m.name_en || m.name).filter(Boolean),
+          equipment: (item.equipment || []).map((e) => e.name).filter(Boolean),
+          description: rawDesc || "Standard gym movement from the Wger Exercise Encyclopedia."
+        };
+      })
+      .filter((ex) => ex.name && ex.name !== "Gym Exercise");
+  }
+};
