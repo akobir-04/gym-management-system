@@ -794,3 +794,105 @@ textarea:focus {
   margin-top: auto;
   padding-top: 1rem;
 }
+
+/* Partner 3: Role-Aware Navbar, Member Portal & Full Admin Dashboard */
+.nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--soft-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.role-badge {
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.role-admin {
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+.role-member {
+  background: #15803d;
+  color: #ffffff;
+}
+
+.dashboard-panels,
+.portal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .dashboard-panels,
+  .portal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.plan-breakdown-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.plan-bar-labels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+.plan-bar-track {
+  width: 100%;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: var(--soft-color);
+  overflow: hidden;
+}
+
+.plan-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary-color);
+  transition: width 260ms ease;
+}
+
+.member-pass-card {
+  border-left: 4px solid var(--primary-color);
+}
+
+.pass-kicker {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--primary-color);
+  margin-bottom: 0.25rem;
+}
+
+.pass-meta {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  font-size: 0.94rem;
+}
