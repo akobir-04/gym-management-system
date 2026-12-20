@@ -1,0 +1,22 @@
+[
+    {
+        "id": "pay_1",
+        "memberId": "mem_2",
+        "memberName": "Mehrowar Bozidov",
+        "plan": "Pro",
+        "amount": 49,
+        "method": "Card",
+        "billingMonth": "2026-12",
+        "paidAt": "2026-12-01 10:15"
+    },
+    {
+        "id": "pay_2",
+        "memberId": "mem_3",
+        "memberName": "Imomdod Odinaev",
+        "plan": "Basic",
+        "amount": 29,
+        "method": "Cash",
+        "billingMonth": "2026-12",
+        "paidAt": "2026-12-03 14:20"
+    }
+]

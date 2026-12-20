@@ -1,0 +1,18 @@
+[
+    {
+        "id": "ann_1",
+        "title": "New Weekend Barbell Club Open for Enrollment",
+        "category": "Event",
+        "message": "Coach Daniel Brooks is now hosting Saturday technical squat, bench, and deadlift sessions at 11:30. Reserve your spot in Classes & Workouts!",
+        "postedBy": "Akobir Admin",
+        "createdAt": "2026-12-14 09:00"
+    },
+    {
+        "id": "ann_2",
+        "title": "Cable Crossover Maintenance Notice",
+        "category": "Schedule Alert",
+        "message": "The left pulley on our Dual Cable Crossover in the Strength Machines zone is scheduled for servicing this Friday morning.",
+        "postedBy": "Akobir Admin",
+        "createdAt": "2026-12-18 16:30"
+    }
+]
