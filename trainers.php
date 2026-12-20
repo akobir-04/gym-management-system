@@ -1,15 +1,23 @@
 <?php
-// Trainers & Coaches Page (Directory, Assigned Classes & Add/Remove Trainer CRUD)
+// Role-Aware Trainers & Coaches Directory (Owned by Partner 2: Mehrowar)
+require_once 'includes/auth.php';
+requireLogin();
+$isAdmin = isAdmin();
 require_once 'includes/header.php';
 ?>
 
 <section class="page-header">
-    <h1>Trainers & Coaches</h1>
-    <p>Meet the IronPulse coaching staff, view their live assigned classes, and manage trainers.</p>
+    <h1>Trainers &amp; Coaches</h1>
+    <p>
+        <?= $isAdmin
+            ? 'Manage the IronPulse coaching staff, inspect live assigned classes, and add or remove trainers.'
+            : 'Meet the certified IronPulse coaches, explore their specialties, and see the classes they lead.' ?>
+    </p>
 </section>
 
-<div class="members-layout">
-    <!-- Left: Add New Trainer Form -->
+<div class="<?= $isAdmin ? 'members-layout' : '' ?>">
+    <?php if ($isAdmin): ?>
+    <!-- Admin-Only: Add New Trainer Form -->
     <section class="card form-section">
         <h2>Add New Trainer</h2>
         <div id="trainer-feedback" class="status-message hidden"></div>
@@ -65,8 +73,9 @@ require_once 'includes/header.php';
             </div>
         </form>
     </section>
+    <?php endif; ?>
 
-    <!-- Right: Filter Bar & Trainers Grid -->
+    <!-- Filter Bar & Trainers Grid -->
     <section class="list-section">
         <div class="filters-bar card">
             <input type="search" id="search-trainers" placeholder="Search trainers by name, specialty, or certification...">
@@ -78,6 +87,7 @@ require_once 'includes/header.php';
                 <option value="Combat">Combat</option>
             </select>
         </div>
+
 
         <div id="trainers-loading" class="status-message">Loading trainers...</div>
         <div id="trainers-error" class="status-message error hidden"></div>

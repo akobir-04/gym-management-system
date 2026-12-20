@@ -1,5 +1,5 @@
-// Trainers & Coaches Page Logic (Directory, Dynamic Class Matching & Add/Remove CRUD)
-import { TrainersAPI, ClassesAPI } from "../services/api.js";
+// Role-Aware Trainers & Coaches Logic (Owned by Partner 2: Mehrowar)
+import { AuthAPI, TrainersAPI, ClassesAPI } from "../services/api.js";
 
 const loadingEl = document.getElementById("trainers-loading");
 const errorEl = document.getElementById("trainers-error");
@@ -24,6 +24,7 @@ const errEmail = document.getElementById("error-trainer-email");
 const errSpecialty = document.getElementById("error-trainer-specialty");
 const errExperience = document.getElementById("error-trainer-experience");
 
+let isAdminUser = false;
 let trainersCache = [];
 let classesCache = [];
 
@@ -45,6 +46,7 @@ function getInitials(name) {
 }
 
 function showFeedback(message, isError = false) {
+  if (!feedbackEl) return;
   feedbackEl.textContent = message;
   feedbackEl.classList.remove("hidden", "error", "success");
   feedbackEl.classList.add(isError ? "error" : "success");
@@ -58,7 +60,6 @@ function renderTrainers(trainers) {
 
   trainersListEl.innerHTML = trainers
     .map((trainer) => {
-      // Dynamically match classes taught by this trainer
       const assignedClasses = classesCache.filter(
         (c) => String(c.coach).toLowerCase() === String(trainer.name).toLowerCase()
       );
@@ -66,14 +67,14 @@ function renderTrainers(trainers) {
       const classesHtml = assignedClasses.length
         ? `<ul class="trainer-classes-list">
             ${assignedClasses
-              .map(
-                (c) => `
+          .map(
+            (c) => `
               <li>
                 <strong>${escapeHtml(c.title)}</strong>
                 <span>${escapeHtml(c.schedule)}</span>
               </li>`
-              )
-              .join("")}
+          )
+          .join("")}
           </ul>`
         : `<p class="enrolled-empty">No classes currently assigned.</p>`;
 
@@ -100,6 +101,7 @@ function renderTrainers(trainers) {
           <p class="trainer-info-line"><strong>Availability:</strong> ${escapeHtml(trainer.availability)}</p>
           <p class="trainer-info-line"><strong>Email:</strong> ${escapeHtml(trainer.email)}</p>
 
+
           <div class="trainer-classes-box">
             <h4>Assigned Classes</h4>
             ${classesHtml}
@@ -107,9 +109,10 @@ function renderTrainers(trainers) {
 
           <div class="card-actions">
             <a href="classes.php" class="btn-outline btn-sm">View Schedule</a>
-            <button type="button" class="btn-danger btn-sm remove-trainer-btn" data-id="${escapeHtml(trainer.id)}">
-              Remove
-            </button>
+            ${isAdminUser
+          ? `<button type="button" class="btn-danger btn-sm remove-trainer-btn" data-id="${escapeHtml(trainer.id)}">Remove</button>`
+          : ""
+        }
           </div>
         </article>
       `;
@@ -138,10 +141,12 @@ async function loadTrainers() {
   errorEl.classList.add("hidden");
 
   try {
-    const [trainers, classes] = await Promise.all([
+    const [auth, trainers, classes] = await Promise.all([
+      AuthAPI.me(),
       TrainersAPI.getAll(),
       ClassesAPI.getAll()
     ]);
+    isAdminUser = auth.user?.role === "admin";
     trainersCache = trainers;
     classesCache = classes;
     applyFilters();
@@ -179,53 +184,56 @@ function validateTrainerForm(name, email, specialty, experienceYears) {
   return isValid;
 }
 
-formEl.addEventListener("submit", async (event) => {
-  event.preventDefault();
+if (formEl) {
+  formEl.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-  const name = nameInput.value.trim();
-  const email = emailInput.value.trim();
-  const specialty = specialtyInput.value;
-  const experienceYears = Number(experienceInput.value);
-  const certification = certInput.value.trim();
-  const availability = availabilityInput.value.trim();
-  const bio = bioInput.value.trim();
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const specialty = specialtyInput.value;
+    const experienceYears = Number(experienceInput.value);
+    const certification = certInput.value.trim();
+    const availability = availabilityInput.value.trim();
+    const bio = bioInput.value.trim();
 
-  if (!validateTrainerForm(name, email, specialty, experienceYears)) {
-    showFeedback("Please fix the highlighted fields before adding a trainer.", true);
-    return;
-  }
+    if (!validateTrainerForm(name, email, specialty, experienceYears)) {
+      showFeedback("Please fix the highlighted fields before adding a trainer.", true);
+      return;
+    }
 
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Adding...";
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Adding...";
 
-  try {
-    await TrainersAPI.create({
-      name,
-      email,
-      specialty,
-      experienceYears,
-      certification,
-      availability,
-      bio
-    });
-    formEl.reset();
-    experienceInput.value = "2";
-    showFeedback(`${name} added to the coaching team!`, false);
-    await loadTrainers();
-  } catch (error) {
-    showFeedback(`Could not add trainer: ${error.message}`, true);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Add Trainer";
-  }
-});
+    try {
+      await TrainersAPI.create({
+        name,
+        email,
+        specialty,
+        experienceYears,
+        certification,
+        availability,
+        bio
+      });
+      formEl.reset();
+      experienceInput.value = "2";
+      showFeedback(`${name} added to the coaching team!`, false);
+      await loadTrainers();
+    } catch (error) {
+      showFeedback(`Could not add trainer: ${error.message}`, true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Add Trainer";
+    }
+  });
+}
 
 trainersListEl.addEventListener("click", async (event) => {
   const removeBtn = event.target.closest(".remove-trainer-btn");
-  if (!removeBtn) return;
+  if (!removeBtn || !isAdminUser) return;
 
   const id = removeBtn.dataset.id;
   if (!confirm("Remove this trainer from the coaching staff?")) return;
+
 
   try {
     await TrainersAPI.remove(id);
