@@ -1,5 +1,6 @@
 <?php
 // REST API Endpoint for Billing & Membership Payments (GET, POST, DELETE)
+// Enforces: 1 payment per billing month per member, blocks Frozen accounts, reactivates Expired accounts
 header("Content-Type: application/json; charset=UTF-8");
 require_once __DIR__ . "/../includes/auth.php";
 
@@ -47,8 +48,8 @@ switch ($method) {
 
     case "POST":
         requireApiAdmin();
-        $input    = json_decode(file_get_contents("php://input"), true) ?? [];
-        $memberId = trim((string)($input["memberId"] ?? ""));
+        $input     = json_decode(file_get_contents("php://input"), true) ?? [];
+        $memberId  = trim((string)($input["memberId"] ?? ""));
         $payMethod = trim((string)($input["method"] ?? "Card"));
         if (!in_array($payMethod, ["Card", "Cash", "Bank Transfer"], true)) {
             $payMethod = "Card";
@@ -75,13 +76,34 @@ switch ($method) {
         }
 
         $member = $members[$foundIndex];
+
+        // Rule 1: Do not charge Frozen (paused) memberships
+        if (strtolower((string)($member["status"] ?? "")) === "frozen") {
+            http_response_code(400);
+            echo json_encode(["error" => "Cannot collect payment while {$member['name']}'s account is Frozen."]);
+            exit;
+        }
+
+        $currentMonth = date("Y-m");
+
+        // Rule 2: Prevent duplicate charges in the same billing month
+        foreach ($payments as $existing) {
+            if ((string)$existing["memberId"] === $memberId && ($existing["billingMonth"] ?? "") === $currentMonth) {
+                http_response_code(409);
+                echo json_encode(["error" => "{$member['name']} has already paid for {$currentMonth}."]);
+                exit;
+            }
+        }
+
         $plan   = $member["plan"] ?? "Basic";
         $amount = PLAN_FEES[$plan] ?? 29;
 
-        // Automatically reactivate Expired memberships upon payment
-        if (($member["status"] ?? "") === "Expired") {
+        // Rule 3: Automatically reactivate Expired memberships upon payment
+        $reactivated = false;
+        if (strtolower((string)($member["status"] ?? "")) === "expired") {
             $members[$foundIndex]["status"] = "Active";
             file_put_contents($membersFile, json_encode($members, JSON_PRETTY_PRINT));
+            $reactivated = true;
         }
 
         $newPayment = [
@@ -91,8 +113,9 @@ switch ($method) {
             "plan"         => $plan,
             "amount"       => $amount,
             "method"       => $payMethod,
-            "billingMonth" => date("Y-m"),
-            "paidAt"       => date("Y-m-d H:i")
+            "billingMonth" => $currentMonth,
+            "paidAt"       => date("Y-m-d H:i"),
+            "reactivated"  => $reactivated
         ];
 
         $payments[] = $newPayment;

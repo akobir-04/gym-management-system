@@ -61,16 +61,25 @@ function buildAttendanceStats(logs) {
   }, {});
 }
 
-// Aggregate total paid & latest payment date per member using ES6 .reduce()
+function getCurrentBillingMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// Aggregate total paid, latest payment date & whether current month is paid
 function buildPaymentStats(receipts) {
+  const currentMonth = getCurrentBillingMonth();
   return receipts.reduce((acc, p) => {
     const id = String(p.memberId);
     if (!acc[id]) {
-      acc[id] = { totalPaid: 0, lastPaidAt: p.paidAt };
+      acc[id] = { totalPaid: 0, lastPaidAt: p.paidAt, paidThisMonth: false };
     }
     acc[id].totalPaid += Number(p.amount) || 0;
     if (p.paidAt > acc[id].lastPaidAt) {
       acc[id].lastPaidAt = p.paidAt;
+    }
+    if (p.billingMonth === currentMonth) {
+      acc[id].paidThisMonth = true;
     }
     return acc;
   }, {});
@@ -145,16 +154,36 @@ function renderMembers(members) {
 
   const statsByMember = buildAttendanceStats(attendanceCache);
   const payByMember = buildPaymentStats(paymentsCache);
+  const currentMonth = getCurrentBillingMonth();
 
   membersListEl.innerHTML = members
     .map((member) => {
       const stats = statsByMember[String(member.id)] || { visits: 0, lastCheckIn: null };
-      const billing = payByMember[String(member.id)] || { totalPaid: 0, lastPaidAt: null };
+      const billing = payByMember[String(member.id)] || {
+        totalPaid: 0,
+        lastPaidAt: null,
+        paidThisMonth: false
+      };
       const visitLabel = `${stats.visits} ${stats.visits === 1 ? "visit" : "visits"}`;
       const lastSeen = stats.lastCheckIn ? escapeHtml(stats.lastCheckIn) : "Not checked in yet";
-      const isActive = String(member.status).toLowerCase() === "active";
+      const statusLower = String(member.status).toLowerCase();
+      const isActive = statusLower === "active";
+      const isFrozen = statusLower === "frozen";
       const statusClass = isActive ? "spots-ok" : "spots-low";
       const fee = PLAN_PRICES[member.plan] || 29;
+
+      let payButtonLabel = `Mark Paid ($${fee})`;
+      let payButtonDisabled = false;
+      let payButtonTitle = `Record ${currentMonth} monthly fee`;
+      if (isFrozen) {
+        payButtonLabel = "Billing Paused";
+        payButtonDisabled = true;
+        payButtonTitle = "Unfreeze membership to collect payment";
+      } else if (billing.paidThisMonth) {
+        payButtonLabel = `Paid (${currentMonth})`;
+        payButtonDisabled = true;
+        payButtonTitle = `Already paid for ${currentMonth}`;
+      }
 
       return `
         <article class="card member-card" data-id="${escapeHtml(member.id)}">
@@ -166,16 +195,23 @@ function renderMembers(members) {
           <p>
             <strong>Status:</strong>
             <span class="meta-pill ${statusClass}">${escapeHtml(member.status)}</span>
+            ${
+              isFrozen
+                ? `<span class="meta-pill">Billing Paused</span>`
+                : billing.paidThisMonth
+                  ? `<span class="meta-pill spots-ok">Paid ${currentMonth}</span>`
+                  : `<span class="meta-pill spots-low">Due ${currentMonth}</span>`
+            }
           </p>
           <p><strong>Joined:</strong> ${escapeHtml(member.joinedDate)}</p>
-          <p><strong>Visits:</strong> <span class="meta-pill">${visitLabel}</span> &bull; <strong>Paid:</strong> $${billing.totalPaid}</p>
+          <p><strong>Visits:</strong> <span class="meta-pill">${visitLabel}</span> &bull; <strong>Total Paid:</strong> $${billing.totalPaid}</p>
           <p><strong>Last Check-In:</strong> ${lastSeen}</p>
           <div class="card-actions">
             <button type="button" class="btn-success btn-sm checkin-btn" data-id="${escapeHtml(member.id)}" ${isActive ? "" : "disabled title='Reactivate membership to check in'"}>
               Check In
             </button>
-            <button type="button" class="btn-secondary btn-sm mark-paid-btn" data-id="${escapeHtml(member.id)}">
-              Mark Paid ($${fee})
+            <button type="button" class="btn-secondary btn-sm mark-paid-btn" data-id="${escapeHtml(member.id)}" ${payButtonDisabled ? "disabled" : ""} title="${escapeHtml(payButtonTitle)}">
+              ${payButtonLabel}
             </button>
             <button type="button" class="btn-outline btn-sm edit-btn" data-id="${escapeHtml(member.id)}">Edit</button>
             <button type="button" class="btn-danger btn-sm delete-btn" data-id="${escapeHtml(member.id)}">Delete</button>
@@ -372,7 +408,7 @@ membersListEl.addEventListener("click", async (event) => {
     return;
   }
 
-  // 2. Record Monthly Payment
+  // 2. Record Monthly Payment (no full-page reload flicker!)
   if (target.classList.contains("mark-paid-btn")) {
     const id = target.dataset.id;
     const member = membersCache.find((m) => m.id === id);
@@ -383,15 +419,19 @@ membersListEl.addEventListener("click", async (event) => {
 
     try {
       const receipt = await PaymentsAPI.record({ memberId: id, method: "Card" });
+      paymentsCache = [receipt, ...paymentsCache];
+      if (receipt.reactivated) {
+        member.status = "Active";
+      }
+      renderPaymentsFeed(paymentsCache);
+      applyFilters();
       showFeedback(
-        `Recorded $${receipt.amount} (${receipt.plan}) payment for ${receipt.memberName}!`,
+        `Recorded $${receipt.amount} (${receipt.plan}) for ${receipt.memberName} (${receipt.billingMonth}).`,
         false
       );
-      await loadMembers();
     } catch (error) {
-      showFeedback(`Payment failed: ${error.message}`, true);
-      target.disabled = false;
-      target.textContent = "Mark Paid";
+      showFeedback(`Payment blocked: ${error.message}`, true);
+      applyFilters();
     }
     return;
   }
