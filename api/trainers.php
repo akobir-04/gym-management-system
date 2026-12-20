@@ -1,6 +1,7 @@
 <?php
 // REST API Endpoint for Gym Trainers & Coaches (GET, POST, DELETE)
 header("Content-Type: application/json; charset=UTF-8");
+require_once __DIR__ . "/../includes/auth.php";
 
 $dataFile = __DIR__ . "/../data/trainers.json";
 if (!is_file($dataFile)) {
@@ -32,6 +33,7 @@ switch ($method) {
         break;
 
     case "POST":
+        requireApiAdmin();
         $input = json_decode(file_get_contents("php://input"), true);
         $name          = trim((string)($input["name"] ?? ""));
         $specialty     = trim((string)($input["specialty"] ?? ""));
@@ -80,6 +82,7 @@ switch ($method) {
         break;
 
     case "DELETE":
+        requireApiAdmin();
         if ($id === null || trim($id) === "") {
             http_response_code(400);
             echo json_encode(["error" => "Trainer ID is required."]);

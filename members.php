@@ -1,5 +1,7 @@
 <?php
-// Members Management Page (Owned by Student 1: Core API, Members CRUD & Form Validation)
+// Members Management Page (Admin Only — Owned by Partner 1: Core API, Members CRUD & Form Validation)
+require_once 'includes/auth.php';
+requireAdmin();
 require_once 'includes/header.php';
 ?>
 

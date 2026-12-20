@@ -1,6 +1,7 @@
 <?php
 // REST API Endpoint for Member Front-Desk Check-Ins & Attendance Log (GET, POST)
 header("Content-Type: application/json; charset=UTF-8");
+require_once __DIR__ . "/../includes/auth.php";
 
 $attendanceFile = __DIR__ . "/../data/attendance.json";
 $membersFile    = __DIR__ . "/../data/members.json";
@@ -19,8 +20,14 @@ $method = $_SERVER["REQUEST_METHOD"];
 
 switch ($method) {
     case "GET":
+        $currentUser = getCurrentUser();
         $memberId = $_GET["memberId"] ?? null;
         $date     = $_GET["date"] ?? null;
+
+        // Regular members can only view their own check-in history
+        if ($currentUser !== null && ($currentUser["role"] ?? "") === "member") {
+            $memberId = (string)($currentUser["memberId"] ?? "");
+        }
 
         $result = $logs;
         if ($memberId !== null) {
@@ -41,6 +48,7 @@ switch ($method) {
         break;
 
     case "POST":
+        requireApiAdmin();
         $input    = json_decode(file_get_contents("php://input"), true);
         $memberId = trim((string)($input["memberId"] ?? ""));
 
