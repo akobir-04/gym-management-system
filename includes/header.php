@@ -34,10 +34,12 @@ $isMember    = isMember();
                     <a href="members.php" class="<?= $currentPage === 'members.php' ? 'active' : '' ?>">Members</a>
                     <a href="classes.php" class="<?= $currentPage === 'classes.php' ? 'active' : '' ?>">Classes &amp; Workouts</a>
                     <a href="trainers.php" class="<?= $currentPage === 'trainers.php' ? 'active' : '' ?>">Trainers</a>
+                    <a href="equipment.php" class="<?= $currentPage === 'equipment.php' ? 'active' : '' ?>">Equipment</a>
                 <?php elseif ($isMember): ?>
                     <a href="portal.php" class="<?= $currentPage === 'portal.php' ? 'active' : '' ?>">My Portal</a>
                     <a href="classes.php" class="<?= $currentPage === 'classes.php' ? 'active' : '' ?>">Classes &amp; Workouts</a>
                     <a href="trainers.php" class="<?= $currentPage === 'trainers.php' ? 'active' : '' ?>">Trainers</a>
+                    <a href="equipment.php" class="<?= $currentPage === 'equipment.php' ? 'active' : '' ?>">Equipment</a>
                 <?php else: ?>
                     <a href="login.php" class="<?= $currentPage === 'login.php' ? 'active' : '' ?>">Sign In</a>
                     <a href="register.php" class="<?= $currentPage === 'register.php' ? 'active' : '' ?>">Register</a>

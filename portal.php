@@ -13,15 +13,18 @@ require_once 'includes/header.php';
 
 <section class="page-header">
     <h1>Welcome, <?= htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8') ?></h1>
-    <p>Manage your IronPulse membership pass, enrolled classes, and personal visit history.</p>
+    <p>Manage your membership pass, enrolled classes, personal workout PRs, and billing receipts.</p>
 </section>
+
+<!-- Pinned Gym Announcements Banner -->
+<section id="portal-announcements" class="announcements-banner hidden" aria-label="Gym announcements"></section>
 
 <div id="portal-loading" class="status-message" role="status">Loading your member portal...</div>
 <div id="portal-error" class="status-message error hidden" role="alert"></div>
 <div id="portal-feedback" class="status-message hidden" role="status"></div>
 
 <section id="portal-content" class="portal-grid hidden">
-    <!-- Left Column: Digital Gym Pass & Plan Switcher -->
+    <!-- Left Column: Digital Gym Pass, Plan Switcher & Billing Receipts -->
     <div class="members-sidebar">
         <article class="card member-pass-card">
             <div class="member-card-header">
@@ -54,9 +57,19 @@ require_once 'includes/header.php';
                 <button type="submit" id="plan-save-btn" class="btn-primary">Update Plan</button>
             </form>
         </article>
+
+        <article class="card">
+            <div class="attendance-header">
+                <h2>My Billing &amp; Receipts</h2>
+                <span id="my-paid-total-badge" class="badge">$0 paid</span>
+            </div>
+            <ul id="my-payments-list" class="attendance-list">
+                <li class="enrolled-empty">No payment receipts yet.</li>
+            </ul>
+        </article>
     </div>
 
-    <!-- Right Column: My Enrolled Classes & Personal Check-In History -->
+    <!-- Right Column: My Enrolled Classes, Personal Workout & PR Tracker, and Check-In History -->
     <div class="members-sidebar">
         <article class="card">
             <div class="attendance-header">
@@ -65,6 +78,47 @@ require_once 'includes/header.php';
             </div>
             <ul id="my-bookings-list" class="enrolled-list">
                 <li class="enrolled-empty">No enrolled classes yet.</li>
+            </ul>
+        </article>
+
+        <article class="card">
+            <div class="attendance-header">
+                <h2>Personal Workout &amp; PR Log</h2>
+                <span id="my-workouts-badge" class="badge">0 logs</span>
+            </div>
+
+            <!-- Auto-Calculated Personal Records -->
+            <div id="my-prs-grid" class="pr-grid" style="margin-bottom: 1rem;"></div>
+            
+
+            <form id="workout-log-form" novalidate style="margin-bottom: 1rem;">
+                <div class="workout-form-grid">
+                    <div class="form-group">
+                        <label for="wk-exercise">Exercise *</label>
+                        <input type="text" id="wk-exercise" placeholder="e.g. Bench Press" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="wk-weight">Weight (kg)</label>
+                        <input type="number" id="wk-weight" min="0" max="500" step="0.5" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="wk-sets">Sets *</label>
+                        <input type="number" id="wk-sets" min="1" max="30" value="3" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="wk-reps">Reps *</label>
+                        <input type="number" id="wk-reps" min="1" max="200" value="10" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="wk-notes">Notes</label>
+                    <input type="text" id="wk-notes" placeholder="Optional workout note (e.g. Felt strong)">
+                </div>
+                <button type="submit" id="wk-submit-btn" class="btn-primary btn-sm">Log Workout</button>
+            </form>
+
+            <ul id="my-workouts-list" class="attendance-list">
+                <li class="enrolled-empty">No workouts logged yet.</li>
             </ul>
         </article>
 

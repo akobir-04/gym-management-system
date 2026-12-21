@@ -1,10 +1,13 @@
-// Admin Analytics Dashboard Logic (Owned by Partner 3: Imomdod)
+// Full Admin Analytics Dashboard Logic (Owned by Partner 3: Imomdod)
 import {
   MembersAPI,
   ClassesAPI,
   BookingsAPI,
   AttendanceAPI,
-  TrainersAPI
+  TrainersAPI,
+  PaymentsAPI,
+  EquipmentAPI,
+  AnnouncementsAPI
 } from "../services/api.js";
 
 const loadingEl = document.getElementById("dashboard-loading");
@@ -12,14 +15,29 @@ const errorEl = document.getElementById("dashboard-error");
 const statsGridEl = document.getElementById("stats-grid");
 
 const totalMembersEl = document.getElementById("stat-total-members");
+const activeMembersNoteEl = document.getElementById("stat-active-members-note");
 const monthlyRevenueEl = document.getElementById("stat-monthly-revenue");
+const collectedPaymentsEl = document.getElementById("stat-collected-payments");
 const activeClassesEl = document.getElementById("stat-active-classes");
 const totalBookingsEl = document.getElementById("stat-total-bookings");
 const todayCheckinsEl = document.getElementById("stat-today-checkins");
 const totalTrainersEl = document.getElementById("stat-total-trainers");
+const equipmentAlertsEl = document.getElementById("stat-equipment-alerts");
 
 const planBreakdownEl = document.getElementById("plan-breakdown-list");
 const recentActivityEl = document.getElementById("recent-activity-list");
+const maintenanceQueueEl = document.getElementById("maintenance-queue-list");
+
+// Announcements Admin Elements
+const annFormEl = document.getElementById("announcement-form");
+const annFeedbackEl = document.getElementById("ann-feedback");
+const annTitleInput = document.getElementById("ann-title");
+const annCategoryInput = document.getElementById("ann-category");
+const annMessageInput = document.getElementById("ann-message");
+const annSubmitBtn = document.getElementById("ann-submit-btn");
+const adminAnnouncementsListEl = document.getElementById("admin-announcements-list");
+
+let announcementsCache = [];
 
 const monthlyPlanFees = {
   Basic: 29,
@@ -46,6 +64,13 @@ function getLocalTodayString() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
     now.getDate()
   ).padStart(2, "0")}`;
+}
+
+function showAnnFeedback(message, isError = false) {
+  if (!annFeedbackEl) return;
+  annFeedbackEl.textContent = message;
+  annFeedbackEl.classList.remove("hidden", "error", "success");
+  annFeedbackEl.classList.add(isError ? "error" : "success");
 }
 
 function renderPlanBreakdown(members) {
@@ -75,11 +100,11 @@ function renderPlanBreakdown(members) {
     .join("");
 }
 
-function renderRecentActivity(bookings, attendanceLogs) {
+function renderRecentActivity(bookings, attendanceLogs, payments) {
   if (!recentActivityEl) return;
 
   const bookingEvents = bookings.map((b) => ({
-    type: "Class Booking",
+    type: "Booking",
     label: `${b.memberName} enrolled in ${b.classTitle}`,
     timestamp: b.bookedAt || ""
   }));
@@ -89,13 +114,20 @@ function renderRecentActivity(bookings, attendanceLogs) {
     label: `${a.memberName} checked in at front desk`,
     timestamp: a.checkedInAt || ""
   }));
+  
 
-  const combined = [...bookingEvents, ...checkInEvents]
+  const paymentEvents = payments.map((p) => ({
+    type: "Payment",
+    label: `${p.memberName} paid $${p.amount} (${p.plan})`,
+    timestamp: p.paidAt || ""
+  }));
+
+  const combined = [...bookingEvents, ...checkInEvents, ...paymentEvents]
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
     .slice(0, 7);
 
   if (!combined.length) {
-    recentActivityEl.innerHTML = `<li class="enrolled-empty">No check-ins or class bookings recorded yet.</li>`;
+    recentActivityEl.innerHTML = `<li class="enrolled-empty">No recent gym activity recorded yet.</li>`;
     return;
   }
 
@@ -114,20 +146,71 @@ function renderRecentActivity(bookings, attendanceLogs) {
     .join("");
 }
 
+function renderMaintenanceQueue(equipment) {
+  if (!maintenanceQueueEl) return;
+
+  const flagged = equipment.filter((e) => e.status !== "Operational");
+  if (!flagged.length) {
+    maintenanceQueueEl.innerHTML = `<li class="enrolled-empty" style="color: var(--success-color);">All gym equipment is operational!</li>`;
+    return;
+  }
+
+  maintenanceQueueEl.innerHTML = flagged
+    .map(
+      (item) => `
+      <li class="attendance-item">
+        <div>
+          <strong>${escapeHtml(item.name)}</strong>
+          <span class="meta-pill spots-low">${escapeHtml(item.status)}</span>
+          <small class="enrolled-time">${escapeHtml(item.zone)}${item.issueNote ? ` — ${escapeHtml(item.issueNote)}` : ""}</small>
+        </div>
+      </li>
+    `
+    )
+    .join("");
+}
+
+function renderAnnouncements(items) {
+  if (!adminAnnouncementsListEl) return;
+
+  if (!items.length) {
+    adminAnnouncementsListEl.innerHTML = `<li class="enrolled-empty">No announcements posted yet.</li>`;
+    return;
+  }
+
+  adminAnnouncementsListEl.innerHTML = items
+    .map(
+      (a) => `
+      <li class="attendance-item">
+        <div style="flex: 1 1 14rem;">
+          <span class="badge">${escapeHtml(a.category)}</span>
+          <strong style="margin-left: 0.35rem;">${escapeHtml(a.title)}</strong>
+          <small class="enrolled-time">${escapeHtml(a.message)} &bull; ${escapeHtml(a.createdAt)}</small>
+        </div>
+        <button type="button" class="btn-danger btn-sm delete-ann-btn" data-id="${escapeHtml(a.id)}">Delete</button>
+      </li>
+    `
+    )
+    .join("");
+}
+
 async function loadDashboard() {
   loadingEl.classList.remove("hidden");
   errorEl.classList.add("hidden");
   statsGridEl.setAttribute("aria-busy", "true");
 
   try {
-    const [members, classes, bookings, attendanceLogs, trainers] = await Promise.all([
-      MembersAPI.getAll(),
-      ClassesAPI.getAll(),
-      BookingsAPI.getAll(),
-      AttendanceAPI.getAll(),
-      TrainersAPI.getAll()
-    ]);
-    
+    const [members, classes, bookings, attendanceLogs, trainers, payments, equipment, announcements] =
+      await Promise.all([
+        MembersAPI.getAll(),
+        ClassesAPI.getAll(),
+        BookingsAPI.getAll(),
+        AttendanceAPI.getAll(),
+        TrainersAPI.getAll(),
+        PaymentsAPI.getAll(),
+        EquipmentAPI.getAll(),
+        AnnouncementsAPI.getAll()
+      ]);
 
     const activeMembers = members.filter(
       (member) => String(member.status).toLowerCase() === "active"
@@ -136,18 +219,29 @@ async function loadDashboard() {
       (total, member) => total + (monthlyPlanFees[member.plan] || 0),
       0
     );
+    const collectedTotal = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const todayStr = getLocalTodayString();
     const todayCheckins = attendanceLogs.filter((entry) => entry.date === todayStr).length;
+    const flaggedEquipmentCount = equipment.filter((e) => e.status !== "Operational").length;
+    
 
     totalMembersEl.textContent = String(members.length);
+    if (activeMembersNoteEl) {
+      activeMembersNoteEl.textContent = `${activeMembers.length} active, ${members.length - activeMembers.length} paused/expired`;
+    }
     monthlyRevenueEl.textContent = currencyFormatter.format(monthlyRevenue);
+    collectedPaymentsEl.textContent = currencyFormatter.format(collectedTotal);
     activeClassesEl.textContent = String(classes.length);
     totalBookingsEl.textContent = String(bookings.length);
     todayCheckinsEl.textContent = String(todayCheckins);
     totalTrainersEl.textContent = String(trainers.length);
+    equipmentAlertsEl.textContent = String(flaggedEquipmentCount);
 
+    announcementsCache = announcements;
     renderPlanBreakdown(members);
-    renderRecentActivity(bookings, attendanceLogs);
+    renderRecentActivity(bookings, attendanceLogs, payments);
+    renderMaintenanceQueue(equipment);
+    renderAnnouncements(announcementsCache);
   } catch (error) {
     errorEl.textContent = `Failed to load dashboard statistics: ${error.message}`;
     errorEl.classList.remove("hidden");
@@ -156,5 +250,50 @@ async function loadDashboard() {
     statsGridEl.setAttribute("aria-busy", "false");
   }
 }
+
+// Post New Gym Announcement
+annFormEl?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const title = annTitleInput.value.trim();
+  const category = annCategoryInput.value;
+  const message = annMessageInput.value.trim();
+
+  if (title.length < 3 || message.length < 5) {
+    showAnnFeedback("Enter a title (3+ chars) and message (5+ chars).", true);
+    return;
+  }
+
+  annSubmitBtn.disabled = true;
+  annSubmitBtn.textContent = "Posting...";
+
+  try {
+    const created = await AnnouncementsAPI.create({ title, category, message });
+    announcementsCache = [created, ...announcementsCache];
+    renderAnnouncements(announcementsCache);
+    annFormEl.reset();
+    showAnnFeedback("Announcement published to all members!", false);
+  } catch (error) {
+    showAnnFeedback(`Could not publish: ${error.message}`, true);
+  } finally {
+    annSubmitBtn.disabled = false;
+    annSubmitBtn.textContent = "Post Announcement";
+  }
+});
+
+// Delete Gym Announcement
+adminAnnouncementsListEl?.addEventListener("click", async (event) => {
+  const btn = event.target.closest(".delete-ann-btn");
+  if (!btn) return;
+  if (!confirm("Delete this gym announcement?")) return;
+
+  try {
+    await AnnouncementsAPI.remove(btn.dataset.id);
+    announcementsCache = announcementsCache.filter((a) => String(a.id) !== String(btn.dataset.id));
+    renderAnnouncements(announcementsCache);
+    showAnnFeedback("Announcement removed.", false);
+  } catch (error) {
+    showAnnFeedback(`Delete failed: ${error.message}`, true);
+  }
+});
 
 loadDashboard();

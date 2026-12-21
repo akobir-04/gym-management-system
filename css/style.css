@@ -896,3 +896,46 @@ textarea:focus {
   margin-top: 0.75rem;
   font-size: 0.94rem;
 }
+/* Partner 3 Round 2: Announcements Banner & Personal Workout PR Chips */
+.announcements-banner {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.announcement-card {
+  border-left: 4px solid var(--primary-color);
+  padding: 1rem 1.25rem;
+}
+
+.pr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+}
+
+.pr-chip {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.6rem;
+  background: var(--soft-color);
+}
+
+.pr-chip small {
+  color: var(--muted-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pr-chip strong {
+  color: var(--primary-color);
+  font-size: 1.1rem;
+}
+
+.workout-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.65rem;
+}
