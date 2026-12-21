@@ -1,5 +1,5 @@
 <?php
-// Role-Aware Equipment & Maintenance Tracker (Owned by Partner 2: Mehrowar)
+// Role-Aware Equipment & Maintenance Tracker (with Professional Report Issue Modal & Admin Alerts)
 require_once 'includes/auth.php';
 requireLogin();
 $isAdmin = isAdmin();
@@ -10,12 +10,23 @@ require_once 'includes/header.php';
     <h1>Gym Equipment &amp; Floor Status</h1>
     <p>
         <?= $isAdmin
-            ? 'Track equipment inventory across zones, update maintenance status, and resolve member issue reports.'
-            : 'Check live machine availability across gym zones and report equipment that needs servicing.' ?>
+            ? 'Track equipment inventory across zones, review member issue reports, and mark repairs resolved.'
+            : 'Check live machine availability across gym zones and submit issue reports directly to gym staff.' ?>
     </p>
 </section>
 
 <div id="equipment-feedback" class="status-message hidden" role="status"></div>
+
+<?php if ($isAdmin): ?>
+<!-- Admin-Only: Live Incoming Member Issue Reports Alert Box -->
+<section id="admin-reports-panel" class="card announcement-card hidden" style="margin-bottom: 1.5rem;">
+    <div class="attendance-header">
+        <h2>Incoming Maintenance &amp; Issue Reports</h2>
+        <span id="open-reports-badge" class="role-badge role-admin">0 OPEN</span>
+    </div>
+    <ul id="admin-reports-list" class="attendance-list"></ul>
+</section>
+<?php endif; ?>
 
 <div class="<?= $isAdmin ? 'members-layout' : '' ?>">
     <?php if ($isAdmin): ?>
@@ -65,7 +76,7 @@ require_once 'includes/header.php';
     <!-- Filter Bar & Equipment Cards Grid -->
     <section class="list-section">
         <div class="filters-bar card">
-            <input type="search" id="search-equipment" placeholder="Search machines or zones...">
+            <input type="search" id="search-equipment" placeholder="Search machines, zones, or issue notes...">
             <select id="filter-zone">
                 <option value="all">All Zones</option>
                 <option value="Cardio Zone">Cardio Zone</option>
@@ -86,6 +97,15 @@ require_once 'includes/header.php';
         <div id="equipment-error" class="status-message error hidden"></div>
         <div id="equipment-list" class="cards-grid"></div>
     </section>
+</div>
+
+<!-- Professional Issue Report Modal (Replaces native browser prompt) -->
+<div id="issueModal" class="modal" hidden>
+    <div class="modal-dialog">
+        <button class="modal-close" type="button" data-modal-close aria-label="Close modal">&times;</button>
+        <h2 data-modal-title>Report Equipment Issue</h2>
+        <div data-modal-body></div>
+    </div>
 </div>
 
 <script type="module" src="js/equipment.js"></script>

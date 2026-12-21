@@ -38,6 +38,7 @@ const annSubmitBtn = document.getElementById("ann-submit-btn");
 const adminAnnouncementsListEl = document.getElementById("admin-announcements-list");
 
 let announcementsCache = [];
+let equipmentCache = [];
 
 const monthlyPlanFees = {
   Basic: 29,
@@ -100,7 +101,7 @@ function renderPlanBreakdown(members) {
     .join("");
 }
 
-function renderRecentActivity(bookings, attendanceLogs, payments) {
+function renderRecentActivity(bookings, attendanceLogs, payments, equipment = []) {
   if (!recentActivityEl) return;
 
   const bookingEvents = bookings.map((b) => ({
@@ -114,7 +115,6 @@ function renderRecentActivity(bookings, attendanceLogs, payments) {
     label: `${a.memberName} checked in at front desk`,
     timestamp: a.checkedInAt || ""
   }));
-  
 
   const paymentEvents = payments.map((p) => ({
     type: "Payment",
@@ -122,7 +122,15 @@ function renderRecentActivity(bookings, attendanceLogs, payments) {
     timestamp: p.paidAt || ""
   }));
 
-  const combined = [...bookingEvents, ...checkInEvents, ...paymentEvents]
+  const issueEvents = equipment
+    .filter((e) => e.status !== "Operational" && e.reportedAt)
+    .map((e) => ({
+      type: e.severity === "Urgent" ? "Urgent Issue" : "Issue Report",
+      label: `${e.reportedBy || "Member"} reported ${e.name}: ${e.issueNote || e.status}`,
+      timestamp: e.reportedAt
+    }));
+
+  const combined = [...bookingEvents, ...checkInEvents, ...paymentEvents, ...issueEvents]
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
     .slice(0, 7);
 
@@ -150,23 +158,39 @@ function renderMaintenanceQueue(equipment) {
   if (!maintenanceQueueEl) return;
 
   const flagged = equipment.filter((e) => e.status !== "Operational");
+  if (equipmentAlertsEl) {
+    equipmentAlertsEl.textContent = String(flagged.length);
+  }
   if (!flagged.length) {
     maintenanceQueueEl.innerHTML = `<li class="enrolled-empty" style="color: var(--success-color);">All gym equipment is operational!</li>`;
     return;
   }
 
   maintenanceQueueEl.innerHTML = flagged
-    .map(
-      (item) => `
-      <li class="attendance-item">
-        <div>
-          <strong>${escapeHtml(item.name)}</strong>
-          <span class="meta-pill spots-low">${escapeHtml(item.status)}</span>
-          <small class="enrolled-time">${escapeHtml(item.zone)}${item.issueNote ? ` — ${escapeHtml(item.issueNote)}` : ""}</small>
-        </div>
-      </li>
-    `
-    )
+    .map((item) => {
+      const reporterInfo = item.reportedBy
+        ? `Reported by ${escapeHtml(item.reportedBy)}${item.reportedAt ? ` (${escapeHtml(item.reportedAt)})` : ""}`
+        : escapeHtml(item.zone);
+
+      return `
+        <li class="attendance-item">
+          <div style="flex: 1 1 14rem;">
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <span class="meta-pill spots-low">${escapeHtml(item.status)}</span>
+              ${item.severity === "Urgent" ? `<span class="role-badge role-admin">URGENT</span>` : ""}
+            </div>
+            <small class="enrolled-time">
+              ${item.issueCategory ? `[${escapeHtml(item.issueCategory)}] ` : ""}${escapeHtml(item.issueNote || "Inspection requested")}
+            </small>
+            <small class="attendance-time">${reporterInfo} &bull; ${escapeHtml(item.zone)}</small>
+          </div>
+          <button type="button" class="btn-success btn-sm dash-resolve-eq-btn" data-id="${escapeHtml(item.id)}">
+            Mark Fixed
+          </button>
+        </li>
+      `;
+    })
     .join("");
 }
 
@@ -238,9 +262,10 @@ async function loadDashboard() {
     equipmentAlertsEl.textContent = String(flaggedEquipmentCount);
 
     announcementsCache = announcements;
+    equipmentCache = equipment;
     renderPlanBreakdown(members);
-    renderRecentActivity(bookings, attendanceLogs, payments);
-    renderMaintenanceQueue(equipment);
+    renderRecentActivity(bookings, attendanceLogs, payments, equipmentCache);
+    renderMaintenanceQueue(equipmentCache);
     renderAnnouncements(announcementsCache);
   } catch (error) {
     errorEl.textContent = `Failed to load dashboard statistics: ${error.message}`;
@@ -293,6 +318,26 @@ adminAnnouncementsListEl?.addEventListener("click", async (event) => {
     showAnnFeedback("Announcement removed.", false);
   } catch (error) {
     showAnnFeedback(`Delete failed: ${error.message}`, true);
+  }
+});
+
+// 1-Click Resolve Equipment Issue directly from Admin Dashboard
+maintenanceQueueEl?.addEventListener("click", async (event) => {
+  const btn = event.target.closest(".dash-resolve-eq-btn");
+  if (!btn) return;
+
+  const id = btn.dataset.id;
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+
+  try {
+    const updated = await EquipmentAPI.update(id, { status: "Operational" });
+    equipmentCache = equipmentCache.map((e) => (String(e.id) === String(id) ? updated : e));
+    renderMaintenanceQueue(equipmentCache);
+  } catch (error) {
+    errorEl.textContent = `Could not resolve equipment issue: ${error.message}`;
+    errorEl.classList.remove("hidden");
+    renderMaintenanceQueue(equipmentCache);
   }
 });
 
