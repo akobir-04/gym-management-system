@@ -1,6 +1,6 @@
 <?php
 // REST API Endpoint for Gym Equipment & Maintenance Tracker (GET, POST, PUT, DELETE)
-// Admin: full CRUD + status updates; Member: view equipment + report broken machine issues
+// Admin: full CRUD + resolve reports; Member: submit structured issue reports with category & severity
 header("Content-Type: application/json; charset=UTF-8");
 require_once __DIR__ . "/../includes/auth.php";
 
@@ -16,7 +16,8 @@ if (!is_array($equipment)) {
 
 $method = $_SERVER["REQUEST_METHOD"];
 $id     = $_GET["id"] ?? null;
-$validStatuses = ["Operational", "Needs Service", "Out of Order"];
+$validStatuses   = ["Operational", "Needs Service", "Out of Order"];
+$validCategories = ["Mechanical / Cable", "Electrical / Display", "Safety Hazard", "Missing Part / Loose Bolt", "Other"];
 
 switch ($method) {
     case "GET":
@@ -41,13 +42,17 @@ switch ($method) {
         }
 
         $newItem = [
-            "id"           => uniqid("eq_"),
-            "name"         => $name,
-            "zone"         => $zone,
-            "quantity"     => max(1, min(100, $quantity)),
-            "status"       => $status,
-            "lastServiced" => date("Y-m-d"),
-            "issueNote"    => trim((string)($input["issueNote"] ?? ""))
+            "id"            => uniqid("eq_"),
+            "name"          => $name,
+            "zone"          => $zone,
+            "quantity"      => max(1, min(100, $quantity)),
+            "status"        => $status,
+            "lastServiced"  => date("Y-m-d"),
+            "issueNote"     => trim((string)($input["issueNote"] ?? "")),
+            "issueCategory" => "",
+            "severity"      => "",
+            "reportedBy"    => "",
+            "reportedAt"    => ""
         ];
 
         $equipment[] = $newItem;
@@ -73,8 +78,12 @@ switch ($method) {
                     if (isset($input["status"]) && in_array($input["status"], $validStatuses, true)) {
                         $item["status"] = $input["status"];
                         if ($input["status"] === "Operational") {
-                            $item["lastServiced"] = date("Y-m-d");
-                            $item["issueNote"] = "";
+                            $item["lastServiced"]  = date("Y-m-d");
+                            $item["issueNote"]     = "";
+                            $item["issueCategory"] = "";
+                            $item["severity"]      = "";
+                            $item["reportedBy"]    = "";
+                            $item["reportedAt"]    = "";
                         }
                     }
                     if (isset($input["issueNote"])) {
@@ -84,15 +93,27 @@ switch ($method) {
                         $item["quantity"] = max(1, min(100, (int)$input["quantity"]));
                     }
                 } else {
-                    // Member reporting an equipment issue
-                    $note = trim((string)($input["issueNote"] ?? ""));
+                    // Member submitting a structured issue report
+                    $note     = trim((string)($input["issueNote"] ?? ""));
+                    $category = trim((string)($input["issueCategory"] ?? "Other"));
+                    $severity = trim((string)($input["severity"] ?? "Normal"));
+
                     if (strlen($note) < 5) {
                         http_response_code(400);
                         echo json_encode(["error" => "Please describe the issue (at least 5 characters)."]);
                         exit;
                     }
-                    $item["status"] = "Needs Service";
-                    $item["issueNote"] = "Reported by {$currentUser['name']} (" . date("Y-m-d") . "): {$note}";
+                    if (!in_array($category, $validCategories, true)) {
+                        $category = "Other";
+                    }
+                    $isUrgent = strtolower($severity) === "urgent";
+
+                    $item["status"]        = $isUrgent ? "Out of Order" : "Needs Service";
+                    $item["issueCategory"] = $category;
+                    $item["severity"]      = $isUrgent ? "Urgent" : "Normal";
+                    $item["reportedBy"]    = $currentUser["name"] ?? "Gym Member";
+                    $item["reportedAt"]    = date("Y-m-d H:i");
+                    $item["issueNote"]     = $note;
                 }
 
                 file_put_contents($dataFile, json_encode($equipment, JSON_PRETTY_PRINT));
