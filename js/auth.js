@@ -1,5 +1,6 @@
 // Authentication Frontend Logic for login.php & register.php (Owned by Partner 1: Akobir)
 import { AuthAPI } from "../services/api.js";
+import { MEMBERSHIP_PLANS } from "../config/config.js";
 
 const feedbackEl = document.getElementById("auth-feedback");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,6 +92,7 @@ if (registerForm) {
 
   const memberPlanGroup = document.getElementById("member-plan-group");
   const adminCodeGroup = document.getElementById("admin-code-group");
+  const planPreviewEl = document.getElementById("reg-plan-preview");
 
   const errName = document.getElementById("error-reg-name");
   const errEmail = document.getElementById("error-reg-email");
@@ -99,15 +101,37 @@ if (registerForm) {
   const errPassword = document.getElementById("error-reg-password");
   const errConfirm = document.getElementById("error-reg-confirm");
 
+  function renderPlanPreview() {
+    if (!planPreviewEl) return;
+    const planObj = MEMBERSHIP_PLANS[planSelect.value];
+    if (!planObj) {
+      planPreviewEl.classList.add("hidden");
+      planPreviewEl.innerHTML = "";
+      return;
+    }
+    planPreviewEl.innerHTML = `
+      <div class="plan-preview-header">
+        <strong>${planObj.name} Plan — $${planObj.price}/mo</strong>
+        <span class="badge">${planObj.tagline}</span>
+      </div>
+      <ul class="plan-benefits-list">
+        ${planObj.perks.map((perk) => `<li>&#10003; ${perk}</li>`).join("")}
+      </ul>
+    `;
+    planPreviewEl.classList.remove("hidden");
+  }
+
   function toggleRoleFields() {
     const isAdminRole = roleSelect.value === "admin";
     memberPlanGroup.classList.toggle("hidden", isAdminRole);
     adminCodeGroup.classList.toggle("hidden", !isAdminRole);
     errPlan.textContent = "";
     errAdminCode.textContent = "";
+    if (!isAdminRole) renderPlanPreview();
   }
 
   roleSelect.addEventListener("change", toggleRoleFields);
+  planSelect.addEventListener("change", renderPlanPreview);
   toggleRoleFields();
 
   registerForm.addEventListener("submit", async (event) => {

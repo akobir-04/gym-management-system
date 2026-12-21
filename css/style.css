@@ -939,3 +939,49 @@ textarea:focus {
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 0.65rem;
 }
+
+/* Membership Plan Benefits & Comparison Cards */
+.plan-benefits-box,
+.plan-tier-card {
+  margin-top: 0.55rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.65rem;
+  background: var(--soft-color);
+}
+
+.plan-tiers-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.plan-tier-card {
+  margin-top: 0;
+  background: var(--bg-color);
+}
+
+.plan-tier-card.is-current {
+  border-color: var(--success-color);
+  border-left: 4px solid var(--success-color);
+}
+
+.plan-preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.plan-benefits-list {
+  list-style: none;
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.86rem;
+  color: var(--muted-color);
+}
+
+.plan-benefits-list li {
+  line-height: 1.4;
+}

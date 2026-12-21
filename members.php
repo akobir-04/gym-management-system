@@ -37,10 +37,11 @@ require_once 'includes/header.php';
                     <select id="plan" required>
                         <option value="">Select a plan...</option>
                         <option value="Basic">Basic ($29/mo)</option>
-                        <option value="Pro">Pro ($49/mo)</option>
-                        <option value="VIP">VIP ($79/mo)</option>
+                        <option value="Pro">Pro ($49/mo) — Most Popular</option>
+                        <option value="VIP">VIP ($79/mo) — All-Access</option>
                     </select>
                     <small class="field-error" id="error-plan"></small>
+                    <div id="member-plan-preview" class="plan-benefits-box hidden"></div>
                 </div>
 
                 <div class="form-group">

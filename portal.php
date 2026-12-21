@@ -44,15 +44,16 @@ require_once 'includes/header.php';
         </article>
 
         <article class="card">
-            <h2 style="font-size: 1.15rem; margin-bottom: 0.75rem;">Switch / Upgrade Plan</h2>
-            <p class="stat-description" style="margin-bottom: 0.85rem;">
-                Update your active monthly membership tier anytime.
+            <h2 style="font-size: 1.15rem; margin-bottom: 0.45rem;">Membership Plans &amp; Included Benefits</h2>
+            <p class="stat-description" style="margin-bottom: 0.9rem;">
+                Compare what is included in each tier and switch or upgrade your plan anytime.
             </p>
-            <form id="plan-upgrade-form" class="booking-form">
+            <div id="portal-plans-comparison" class="plan-tiers-list"></div>
+            <form id="plan-upgrade-form" class="booking-form" style="margin-top: 1rem;">
                 <select id="portal-plan-select" aria-label="Select membership plan">
                     <option value="Basic">Basic ($29/mo)</option>
-                    <option value="Pro">Pro ($49/mo)</option>
-                    <option value="VIP">VIP ($79/mo)</option>
+                    <option value="Pro">Pro ($49/mo) — Most Popular</option>
+                    <option value="VIP">VIP ($79/mo) — All-Access</option>
                 </select>
                 <button type="submit" id="plan-save-btn" class="btn-primary">Update Plan</button>
             </form>
