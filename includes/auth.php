@@ -1,5 +1,6 @@
 <?php
 // Centralized PHP Session & Role-Based Access Control (Owned by Partner 1: Akobir)
+date_default_timezone_set("Asia/Bishkek");
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();

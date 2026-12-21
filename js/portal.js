@@ -9,6 +9,7 @@ import {
   WorkoutsAPI,
   AnnouncementsAPI
 } from "../services/api.js";
+import { MEMBERSHIP_PLANS } from "../config/config.js";
 
 const announcementsBannerEl = document.getElementById("portal-announcements");
 const loadingEl = document.getElementById("portal-loading");
@@ -27,6 +28,7 @@ const passVisitsEl = document.getElementById("pass-visits");
 const planForm = document.getElementById("plan-upgrade-form");
 const planSelect = document.getElementById("portal-plan-select");
 const planSaveBtn = document.getElementById("plan-save-btn");
+const plansComparisonEl = document.getElementById("portal-plans-comparison");
 
 const myBookingsListEl = document.getElementById("my-bookings-list");
 const myAttendanceListEl = document.getElementById("my-attendance-list");
@@ -60,6 +62,37 @@ function showFeedback(message, isError = false) {
   feedbackEl.textContent = message;
   feedbackEl.classList.remove("hidden", "error", "success");
   feedbackEl.classList.add(isError ? "error" : "success");
+}
+
+function renderPlanComparison(activePlanName) {
+  if (!plansComparisonEl) return;
+  const tiers = Object.values(MEMBERSHIP_PLANS);
+
+  plansComparisonEl.innerHTML = tiers
+    .map((tier) => {
+      const isCurrent = tier.name === activePlanName;
+      return `
+        <div class="plan-tier-card ${isCurrent ? "is-current" : ""}">
+          <div class="plan-preview-header">
+            <div>
+              <strong>${escapeHtml(tier.name)} &mdash; $${tier.price}/mo</strong>
+              <small class="enrolled-time">${escapeHtml(tier.tagline)}</small>
+            </div>
+            ${
+              isCurrent
+                ? `<span class="role-badge role-member">CURRENT PLAN</span>`
+                : tier.badge
+                  ? `<span class="badge">${escapeHtml(tier.badge)}</span>`
+                  : ""
+            }
+          </div>
+          <ul class="plan-benefits-list">
+            ${tier.perks.map((perk) => `<li>&#10003; ${escapeHtml(perk)}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 function renderAnnouncements(items) {
@@ -259,6 +292,7 @@ async function loadPortal() {
     }`;
     passJoinedEl.textContent = profile.joinedDate;
     planSelect.value = profile.plan;
+    renderPlanComparison(profile.plan);
 
     const classesById = allClasses.reduce((map, c) => {
       map[String(c.id)] = c;
@@ -292,6 +326,7 @@ planForm.addEventListener("submit", async (event) => {
   try {
     const result = await AuthAPI.updatePlan(newPlan);
     passPlanBadgeEl.textContent = result.user.plan;
+    renderPlanComparison(result.user.plan);
     showFeedback(result.message, false);
   } catch (error) {
     showFeedback(`Could not update plan: ${error.message}`, true);

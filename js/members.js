@@ -1,4 +1,5 @@
 import { MembersAPI, AttendanceAPI, PaymentsAPI } from "../services/api.js";
+import { MEMBERSHIP_PLANS } from "../config/config.js";
 
 // 1. Grab the HTML elements we need from members.php
 const loadingEl = document.getElementById("members-loading");
@@ -20,6 +21,7 @@ const cancelEditBtn = document.getElementById("cancel-edit-btn");
 const errorNameEl = document.getElementById("error-name");
 const errorEmailEl = document.getElementById("error-email");
 const errorPlanEl = document.getElementById("error-plan");
+const memberPlanPreviewEl = document.getElementById("member-plan-preview");
 const searchInput = document.getElementById("search-members");
 const filterPlanInput = document.getElementById("filter-plan");
 const filterStatusInput = document.getElementById("filter-status");
@@ -331,6 +333,28 @@ function validateMemberForm(name, email, plan) {
   return isValid;
 }
 
+function renderSelectedPlanPerks() {
+  if (!memberPlanPreviewEl) return;
+  const planObj = MEMBERSHIP_PLANS[planInput.value];
+  if (!planObj) {
+    memberPlanPreviewEl.classList.add("hidden");
+    memberPlanPreviewEl.innerHTML = "";
+    return;
+  }
+  memberPlanPreviewEl.innerHTML = `
+    <div class="plan-preview-header">
+      <strong>${planObj.name} — $${planObj.price}/mo</strong>
+      <small class="attendance-time">${planObj.tagline}</small>
+    </div>
+    <ul class="plan-benefits-list">
+      ${planObj.perks.map((perk) => `<li>&#10003; ${perk}</li>`).join("")}
+    </ul>
+  `;
+  memberPlanPreviewEl.classList.remove("hidden");
+}
+
+planInput.addEventListener("change", renderSelectedPlanPerks);
+
 function resetForm() {
   formEl.reset();
   memberIdInput.value = "";
@@ -341,6 +365,7 @@ function resetForm() {
   errorNameEl.textContent = "";
   errorEmailEl.textContent = "";
   errorPlanEl.textContent = "";
+  renderSelectedPlanPerks();
 }
 
 formEl.addEventListener("submit", async (event) => {
@@ -447,6 +472,7 @@ membersListEl.addEventListener("click", async (event) => {
     emailInput.value = member.email;
     planInput.value = member.plan;
     if (statusInput) statusInput.value = member.status || "Active";
+    renderSelectedPlanPerks();
 
     formTitleEl.textContent = `Edit Member: ${member.name}`;
     submitBtn.textContent = "Update Member";
