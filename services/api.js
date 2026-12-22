@@ -26,7 +26,12 @@ export async function apiRequest(endpoint, options = {}) {
 
 // --- Members API Endpoints (Student 1) ---
 export const MembersAPI = {
-  getAll: () => apiRequest(API_CONFIG.ENDPOINTS.MEMBERS),
+  getAll: (includeDeleted = false) =>
+    apiRequest(
+      includeDeleted
+        ? `${API_CONFIG.ENDPOINTS.MEMBERS}?includeDeleted=1`
+        : API_CONFIG.ENDPOINTS.MEMBERS
+    ),
   getById: (id) => apiRequest(`${API_CONFIG.ENDPOINTS.MEMBERS}?id=${encodeURIComponent(id)}`),
   create: (memberData) =>
     apiRequest(API_CONFIG.ENDPOINTS.MEMBERS, {
@@ -37,6 +42,10 @@ export const MembersAPI = {
     apiRequest(`${API_CONFIG.ENDPOINTS.MEMBERS}?id=${encodeURIComponent(id)}`, {
       method: "PUT",
       body: JSON.stringify(memberData)
+    }),
+  restore: (id) =>
+    apiRequest(`${API_CONFIG.ENDPOINTS.MEMBERS}?action=restore&id=${encodeURIComponent(id)}`, {
+      method: "PUT"
     }),
   remove: (id) =>
     apiRequest(`${API_CONFIG.ENDPOINTS.MEMBERS}?id=${encodeURIComponent(id)}`, {

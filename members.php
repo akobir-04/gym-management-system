@@ -94,10 +94,11 @@ require_once 'includes/header.php';
                 <option value="VIP">VIP</option>
             </select>
             <select id="filter-status">
-                <option value="all">All Statuses</option>
+                <option value="all">All Active Directory</option>
                 <option value="Active">Active</option>
                 <option value="Frozen">Frozen</option>
                 <option value="Expired">Expired</option>
+                <option value="Archived">Archived (Deleted History)</option>
             </select>
             <button type="button" id="export-csv-btn" class="btn-outline btn-sm">Export CSV</button>
         </div>

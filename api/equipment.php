@@ -16,12 +16,16 @@ if (!is_array($equipment)) {
 
 $method = $_SERVER["REQUEST_METHOD"];
 $id     = $_GET["id"] ?? null;
+$includeDeleted = (($_GET["includeDeleted"] ?? "") === "1") && isAdmin();
 $validStatuses   = ["Operational", "Needs Service", "Out of Order"];
 $validCategories = ["Mechanical / Cable", "Electrical / Display", "Safety Hazard", "Missing Part / Loose Bolt", "Other"];
 
 switch ($method) {
     case "GET":
-        echo json_encode($equipment);
+        $visible = $includeDeleted
+            ? $equipment
+            : array_values(array_filter($equipment, fn($e) => empty($e["isDeleted"])));
+        echo json_encode($visible);
         break;
 
     case "POST":
@@ -128,27 +132,34 @@ switch ($method) {
         break;
 
     case "DELETE":
-        requireApiAdmin();
+        // Soft Delete: hide from active floor list while keeping record in data/equipment.json
+        $admin = requireApiAdmin();
         if ($id === null || trim((string)$id) === "") {
             http_response_code(400);
             echo json_encode(["error" => "Equipment ID is required."]);
             exit;
         }
 
-        $initialCount = count($equipment);
-        $equipment = array_values(array_filter(
-            $equipment,
-            fn($e) => (string)$e["id"] !== (string)$id
-        ));
+        $found = false;
+        foreach ($equipment as &$e) {
+            if ((string)$e["id"] === (string)$id && empty($e["isDeleted"])) {
+                $e["isDeleted"] = true;
+                $e["deletedAt"] = date("Y-m-d H:i");
+                $e["deletedBy"] = $admin["name"] ?? "Admin";
+                $found = true;
+                break;
+            }
+        }
+        unset($e);
 
-        if (count($equipment) === $initialCount) {
+        if (!$found) {
             http_response_code(404);
             echo json_encode(["error" => "Equipment item not found."]);
             exit;
         }
 
         file_put_contents($dataFile, json_encode($equipment, JSON_PRETTY_PRINT));
-        echo json_encode(["message" => "Equipment item removed."]);
+        echo json_encode(["message" => "Equipment removed from platform and archived in history."]);
         break;
 
     default:

@@ -14,11 +14,15 @@ if (!is_array($announcements)) {
 }
 
 $method = $_SERVER["REQUEST_METHOD"];
+$includeDeleted = (($_GET["includeDeleted"] ?? "") === "1") && isAdmin();
 $validCategories = ["Info", "Schedule Alert", "Event"];
 
 switch ($method) {
     case "GET":
-        echo json_encode(array_values(array_reverse($announcements)));
+        $visible = $includeDeleted
+            ? $announcements
+            : array_values(array_filter($announcements, fn($a) => empty($a["isDeleted"])));
+        echo json_encode(array_values(array_reverse($visible)));
         break;
 
     case "POST":
@@ -54,7 +58,8 @@ switch ($method) {
         break;
 
     case "DELETE":
-        requireApiAdmin();
+        // Soft Delete: hide announcement from live board while preserving history
+        $admin = requireApiAdmin();
         $id = $_GET["id"] ?? null;
         if ($id === null || trim((string)$id) === "") {
             http_response_code(400);
@@ -62,20 +67,26 @@ switch ($method) {
             exit;
         }
 
-        $initialCount = count($announcements);
-        $announcements = array_values(array_filter(
-            $announcements,
-            fn($a) => (string)$a["id"] !== (string)$id
-        ));
+        $found = false;
+        foreach ($announcements as &$a) {
+            if ((string)$a["id"] === (string)$id && empty($a["isDeleted"])) {
+                $a["isDeleted"] = true;
+                $a["deletedAt"] = date("Y-m-d H:i");
+                $a["deletedBy"] = $admin["name"] ?? "Admin";
+                $found = true;
+                break;
+            }
+        }
+        unset($a);
 
-        if (count($announcements) === $initialCount) {
+        if (!$found) {
             http_response_code(404);
             echo json_encode(["error" => "Announcement not found."]);
             exit;
         }
 
         file_put_contents($dataFile, json_encode($announcements, JSON_PRETTY_PRINT));
-        echo json_encode(["message" => "Announcement deleted."]);
+        echo json_encode(["message" => "Announcement removed from board and archived in history."]);
         break;
 
     default:
