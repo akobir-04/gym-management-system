@@ -1,5 +1,5 @@
 <?php
-// REST API Endpoint for Gym Classes (GET for all; POST & DELETE for Admin only)
+// REST API Endpoint for Gym Classes (Soft-Delete History Preservation)
 header("Content-Type: application/json; charset=UTF-8");
 require_once __DIR__ . "/../includes/auth.php";
 
@@ -28,11 +28,16 @@ if (json_last_error() !== JSON_ERROR_NONE || !is_array($classes)) {
 
 $method = $_SERVER["REQUEST_METHOD"];
 $id     = $_GET["id"] ?? null;
+$includeDeleted = (($_GET["includeDeleted"] ?? "") === "1") && isAdmin();
 
 switch ($method) {
     case "GET":
+        $visible = $includeDeleted
+            ? $classes
+            : array_values(array_filter($classes, fn($c) => empty($c["isDeleted"])));
+
         if ($id !== null) {
-            foreach ($classes as $gymClass) {
+            foreach ($visible as $gymClass) {
                 if (isset($gymClass["id"]) && (string)$gymClass["id"] === (string)$id) {
                     echo json_encode($gymClass);
                     exit;
@@ -42,7 +47,7 @@ switch ($method) {
             echo json_encode(["error" => "Class not found."]);
             exit;
         }
-        echo json_encode($classes);
+        echo json_encode($visible);
         break;
 
     case "POST":
@@ -86,7 +91,8 @@ switch ($method) {
             "spots_total"   => $spotsTotal,
             "spots_left"    => $spotsTotal,
             "level"         => $level !== "" ? $level : "All Levels",
-            "description"   => $description !== "" ? $description : "Coach-led IronPulse group training session."
+            "description"   => $description !== "" ? $description : "Coach-led IronPulse group training session.",
+            "isDeleted"     => false
         ];
 
         $classes[] = $newClass;
@@ -97,20 +103,28 @@ switch ($method) {
         break;
 
     case "DELETE":
-        requireApiAdmin();
+        // Soft Delete: hide from active platform while preserving record & bookings history
+        $admin = requireApiAdmin();
         if ($id === null || trim((string)$id) === "") {
             http_response_code(400);
             echo json_encode(["error" => "Class ID is required for deletion."]);
             exit;
         }
 
-        $initialCount = count($classes);
-        $classes = array_values(array_filter(
-            $classes,
-            fn($c) => (string)$c["id"] !== (string)$id
-        ));
+        $found = false;
+        $now = date("Y-m-d H:i");
+        foreach ($classes as &$c) {
+            if ((string)$c["id"] === (string)$id && empty($c["isDeleted"])) {
+                $c["isDeleted"] = true;
+                $c["deletedAt"] = $now;
+                $c["deletedBy"] = $admin["name"] ?? "Admin";
+                $found = true;
+                break;
+            }
+        }
+        unset($c);
 
-        if (count($classes) === $initialCount) {
+        if (!$found) {
             http_response_code(404);
             echo json_encode(["error" => "Class not found."]);
             exit;
@@ -118,19 +132,23 @@ switch ($method) {
 
         file_put_contents($dataFile, json_encode($classes, JSON_PRETTY_PRINT));
 
-        // Clean up bookings belonging to the deleted class
+        // Soft-cancel bookings belonging to the archived class (history preserved in bookings.json)
         if (is_file($bookingsFile)) {
             $bookings = json_decode(file_get_contents($bookingsFile), true);
             if (is_array($bookings)) {
-                $bookings = array_values(array_filter(
-                    $bookings,
-                    fn($b) => (string)$b["classId"] !== (string)$id
-                ));
+                foreach ($bookings as &$b) {
+                    if ((string)$b["classId"] === (string)$id && empty($b["isDeleted"])) {
+                        $b["isDeleted"]   = true;
+                        $b["cancelledAt"] = $now;
+                        $b["cancelledBy"] = $admin["name"] ?? "Admin";
+                    }
+                }
+                unset($b);
                 file_put_contents($bookingsFile, json_encode($bookings, JSON_PRETTY_PRINT));
             }
         }
 
-        echo json_encode(["message" => "Class deleted successfully."]);
+        echo json_encode(["message" => "Class removed from platform and archived in history."]);
         break;
 
     default:

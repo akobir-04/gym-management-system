@@ -24,6 +24,7 @@ function readPaymentsJson(string $path): array {
 
 $payments = readPaymentsJson($paymentsFile);
 $method   = $_SERVER["REQUEST_METHOD"];
+$includeDeleted = (($_GET["includeDeleted"] ?? "") === "1") && isAdmin();
 
 switch ($method) {
     case "GET":
@@ -35,7 +36,9 @@ switch ($method) {
             $memberId = (string)($currentUser["memberId"] ?? "");
         }
 
-        $result = $payments;
+        $result = $includeDeleted
+            ? $payments
+            : array_values(array_filter($payments, fn($p) => empty($p["isDeleted"])));
         if ($memberId !== null) {
             $result = array_values(array_filter(
                 $result,
@@ -64,7 +67,7 @@ switch ($method) {
         $members = readPaymentsJson($membersFile);
         $foundIndex = null;
         foreach ($members as $idx => $m) {
-            if ((string)$m["id"] === $memberId) {
+            if ((string)$m["id"] === $memberId && empty($m["isDeleted"])) {
                 $foundIndex = $idx;
                 break;
             }
@@ -86,9 +89,9 @@ switch ($method) {
 
         $currentMonth = date("Y-m");
 
-        // Rule 2: Prevent duplicate charges in the same billing month
+        // Rule 2: Prevent duplicate charges in the same billing month (among non-voided payments)
         foreach ($payments as $existing) {
-            if ((string)$existing["memberId"] === $memberId && ($existing["billingMonth"] ?? "") === $currentMonth) {
+            if (empty($existing["isDeleted"]) && (string)$existing["memberId"] === $memberId && ($existing["billingMonth"] ?? "") === $currentMonth) {
                 http_response_code(409);
                 echo json_encode(["error" => "{$member['name']} has already paid for {$currentMonth}."]);
                 exit;
@@ -126,7 +129,8 @@ switch ($method) {
         break;
 
     case "DELETE":
-        requireApiAdmin();
+        // Soft-Void: preserve payment receipt in data/payments.json audit history
+        $admin = requireApiAdmin();
         $id = $_GET["id"] ?? null;
         if ($id === null || trim($id) === "") {
             http_response_code(400);
@@ -134,20 +138,26 @@ switch ($method) {
             exit;
         }
 
-        $initialCount = count($payments);
-        $payments = array_values(array_filter(
-            $payments,
-            fn($p) => (string)$p["id"] !== (string)$id
-        ));
+        $found = false;
+        foreach ($payments as &$p) {
+            if ((string)$p["id"] === (string)$id && empty($p["isDeleted"])) {
+                $p["isDeleted"] = true;
+                $p["deletedAt"] = date("Y-m-d H:i");
+                $p["deletedBy"] = $admin["name"] ?? "Admin";
+                $found = true;
+                break;
+            }
+        }
+        unset($p);
 
-        if (count($payments) === $initialCount) {
+        if (!$found) {
             http_response_code(404);
             echo json_encode(["error" => "Payment receipt not found."]);
             exit;
         }
 
         file_put_contents($paymentsFile, json_encode($payments, JSON_PRETTY_PRINT));
-        echo json_encode(["message" => "Payment receipt removed."]);
+        echo json_encode(["message" => "Payment receipt voided and archived in history."]);
         break;
 
     default:

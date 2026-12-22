@@ -121,6 +121,12 @@ if ($method === "POST") {
             exit;
         }
 
+        if (!empty($matchedUser["isDeleted"])) {
+            http_response_code(403);
+            echo json_encode(["error" => "This account has been removed from the platform. Contact gym staff to restore it."]);
+            exit;
+        }
+
         // Sync latest plan from members.json if member
         if ($matchedUser["role"] === "member" && !empty($matchedUser["memberId"])) {
             $members = readAuthJson($membersFile);
@@ -187,7 +193,7 @@ if ($method === "POST") {
 
         $users = loadUsersWithSeed($usersFile);
         foreach ($users as $existing) {
-            if (strtolower($existing["email"]) === $email) {
+            if (empty($existing["isDeleted"]) && strtolower($existing["email"]) === $email) {
                 http_response_code(409);
                 echo json_encode(["error" => "An account with this email already exists."]);
                 exit;
@@ -196,10 +202,10 @@ if ($method === "POST") {
 
         $memberId = null;
         if ($role === "member") {
-            // Sync with data/members.json (reuse existing member record if email already exists, or create new)
+            // Sync with active record in data/members.json or create new
             $members = readAuthJson($membersFile);
             foreach ($members as $m) {
-                if (strtolower($m["email"]) === $email) {
+                if (empty($m["isDeleted"]) && strtolower($m["email"]) === $email) {
                     $memberId = $m["id"];
                     break;
                 }

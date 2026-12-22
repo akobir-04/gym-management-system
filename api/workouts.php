@@ -15,6 +15,7 @@ if (!is_array($workouts)) {
 
 $method      = $_SERVER["REQUEST_METHOD"];
 $currentUser = requireApiLogin();
+$includeDeleted = (($_GET["includeDeleted"] ?? "") === "1") && isAdmin();
 
 switch ($method) {
     case "GET":
@@ -23,7 +24,9 @@ switch ($method) {
             $memberId = (string)($currentUser["memberId"] ?? "");
         }
 
-        $result = $workouts;
+        $result = $includeDeleted
+            ? $workouts
+            : array_values(array_filter($workouts, fn($w) => empty($w["isDeleted"])));
         if ($memberId !== null) {
             $result = array_values(array_filter(
                 $result,
@@ -72,6 +75,7 @@ switch ($method) {
         break;
 
     case "DELETE":
+        // Soft Delete: hide from portal while preserving history in data/workouts.json
         $id = $_GET["id"] ?? null;
         if ($id === null || trim((string)$id) === "") {
             http_response_code(400);
@@ -79,30 +83,33 @@ switch ($method) {
             exit;
         }
 
-        $target = null;
-        $updated = [];
-        foreach ($workouts as $w) {
-            if ((string)$w["id"] === (string)$id) {
-                $target = $w;
-            } else {
-                $updated[] = $w;
+        $targetIndex = null;
+        foreach ($workouts as $idx => $w) {
+            if ((string)$w["id"] === (string)$id && empty($w["isDeleted"])) {
+                $targetIndex = $idx;
+                break;
             }
         }
 
-        if ($target === null) {
+        if ($targetIndex === null) {
             http_response_code(404);
             echo json_encode(["error" => "Workout log not found."]);
             exit;
         }
 
+        $target = $workouts[$targetIndex];
         if (($currentUser["role"] ?? "") === "member" && (string)$target["memberId"] !== (string)($currentUser["memberId"] ?? "")) {
             http_response_code(403);
             echo json_encode(["error" => "You can only delete your own workout logs."]);
             exit;
         }
 
-        file_put_contents($dataFile, json_encode($updated, JSON_PRETTY_PRINT));
-        echo json_encode(["message" => "Workout log deleted."]);
+        $workouts[$targetIndex]["isDeleted"] = true;
+        $workouts[$targetIndex]["deletedAt"] = date("Y-m-d H:i");
+        $workouts[$targetIndex]["deletedBy"] = $currentUser["name"] ?? "User";
+
+        file_put_contents($dataFile, json_encode($workouts, JSON_PRETTY_PRINT));
+        echo json_encode(["message" => "Workout log removed from platform and archived in history."]);
         break;
 
     default:

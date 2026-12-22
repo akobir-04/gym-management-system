@@ -33,8 +33,9 @@ const todayCheckinsBadgeEl = document.getElementById("today-checkins-badge");
 const paymentsFeedEl = document.getElementById("payments-feed");
 const totalCollectedBadgeEl = document.getElementById("total-collected-badge");
 
-// 2. Local state caches
+// 2. Local state caches (allMembersCache includes soft-deleted records for Admin History view)
 let membersCache = [];
+let archivedMembersCache = [];
 let attendanceCache = [];
 let paymentsCache = [];
 
@@ -168,11 +169,33 @@ function renderMembers(members) {
       };
       const visitLabel = `${stats.visits} ${stats.visits === 1 ? "visit" : "visits"}`;
       const lastSeen = stats.lastCheckIn ? escapeHtml(stats.lastCheckIn) : "Not checked in yet";
+      const isArchived = Boolean(member.isDeleted);
       const statusLower = String(member.status).toLowerCase();
-      const isActive = statusLower === "active";
-      const isFrozen = statusLower === "frozen";
+      const isActive = !isArchived && statusLower === "active";
+      const isFrozen = !isArchived && statusLower === "frozen";
       const statusClass = isActive ? "spots-ok" : "spots-low";
       const fee = PLAN_PRICES[member.plan] || 29;
+
+      if (isArchived) {
+        return `
+          <article class="card member-card" data-id="${escapeHtml(member.id)}" style="opacity: 0.85; border-style: dashed;">
+            <div class="member-card-header">
+              <h3>${escapeHtml(member.name)}</h3>
+              <span class="meta-pill spots-low">Archived</span>
+            </div>
+            <p><strong>Email:</strong> ${escapeHtml(member.email)}</p>
+            <p><strong>Previous Plan:</strong> ${escapeHtml(member.plan)} ($${fee})</p>
+            <p><strong>Joined:</strong> ${escapeHtml(member.joinedDate)}</p>
+            <p><strong>Preserved History:</strong> ${visitLabel} &bull; $${billing.totalPaid} paid</p>
+            <p><strong>Removed:</strong> ${escapeHtml(member.deletedAt || "—")}${member.deletedBy ? ` by ${escapeHtml(member.deletedBy)}` : ""}</p>
+            <div class="card-actions">
+              <button type="button" class="btn-success btn-sm restore-btn" data-id="${escapeHtml(member.id)}">
+                Restore to Platform
+              </button>
+            </div>
+          </article>
+        `;
+      }
 
       let payButtonLabel = `Mark Paid ($${fee})`;
       let payButtonDisabled = false;
@@ -224,18 +247,23 @@ function renderMembers(members) {
     .join("");
 }
 
-// Filter cached members by search keyword, plan, and status
+// Filter cached members by search keyword, plan, and status (or Archived History)
 function applyFilters() {
   const query = searchInput.value.trim().toLowerCase();
   const selectedPlan = filterPlanInput.value;
   const selectedStatus = filterStatusInput ? filterStatusInput.value : "all";
 
-  const filtered = membersCache.filter((member) => {
+  const sourceList = selectedStatus === "Archived" ? archivedMembersCache : membersCache;
+
+  const filtered = sourceList.filter((member) => {
     const matchesSearch =
       member.name.toLowerCase().includes(query) ||
       member.email.toLowerCase().includes(query);
     const matchesPlan = selectedPlan === "all" || member.plan === selectedPlan;
-    const matchesStatus = selectedStatus === "all" || member.status === selectedStatus;
+    const matchesStatus =
+      selectedStatus === "all" ||
+      selectedStatus === "Archived" ||
+      member.status === selectedStatus;
     return matchesSearch && matchesPlan && matchesStatus;
   });
 
@@ -285,12 +313,13 @@ async function loadMembers() {
   errorEl.classList.add("hidden");
 
   try {
-    const [members, logs, receipts] = await Promise.all([
-      MembersAPI.getAll(),
+    const [allMembers, logs, receipts] = await Promise.all([
+      MembersAPI.getAll(true),
       AttendanceAPI.getAll(),
       PaymentsAPI.getAll()
     ]);
-    membersCache = members;
+    membersCache = allMembers.filter((m) => !m.isDeleted);
+    archivedMembersCache = allMembers.filter((m) => Boolean(m.isDeleted));
     attendanceCache = logs;
     paymentsCache = receipts;
 
@@ -482,21 +511,39 @@ membersListEl.addEventListener("click", async (event) => {
     return;
   }
 
-  // 4. Delete Member (with server-side cascade cleanup)
+  // 4. Soft-Delete Member (removed from platform, preserved in history)
   if (target.classList.contains("delete-btn")) {
     const id = target.dataset.id;
     const confirmed = confirm(
-      "Delete this member? Their class bookings will also be cancelled and spots reopened."
+      "Remove this member from the active platform? Their record, visits, and payment history will be preserved in Archived History."
     );
     if (!confirmed) return;
 
     try {
       await MembersAPI.remove(id);
-      showFeedback("Member and linked bookings removed successfully.", false);
+      showFeedback("Member removed from platform and preserved in Archived History.", false);
       if (memberIdInput.value === id) resetForm();
       await loadMembers();
     } catch (error) {
       showFeedback(`Delete failed: ${error.message}`, true);
+    }
+    return;
+  }
+
+  // 5. Restore Archived Member back to active platform
+  if (target.classList.contains("restore-btn")) {
+    const id = target.dataset.id;
+    target.disabled = true;
+    target.textContent = "Restoring...";
+
+    try {
+      const restored = await MembersAPI.restore(id);
+      showFeedback(`${restored.name} has been restored to the active platform!`, false);
+      if (filterStatusInput) filterStatusInput.value = "all";
+      await loadMembers();
+    } catch (error) {
+      showFeedback(`Restore failed: ${error.message}`, true);
+      applyFilters();
     }
   }
 });

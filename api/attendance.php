@@ -58,11 +58,11 @@ switch ($method) {
             exit;
         }
 
-        // Verify member exists
+        // Verify active member exists
         $members = readAttendanceJson($membersFile);
         $foundMember = null;
         foreach ($members as $m) {
-            if ((string)$m["id"] === $memberId) {
+            if ((string)$m["id"] === $memberId && empty($m["isDeleted"])) {
                 $foundMember = $m;
                 break;
             }

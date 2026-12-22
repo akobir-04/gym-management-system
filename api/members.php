@@ -1,5 +1,5 @@
 <?php
-// REST API Endpoint for Gym Members (Admin full CRUD + Cascade Delete; Member reads own profile only)
+// REST API Endpoint for Gym Members (Soft-Delete History Preservation + Admin Restore)
 header("Content-Type: application/json; charset=UTF-8");
 require_once __DIR__ . "/../includes/auth.php";
 
@@ -15,11 +15,18 @@ if (!file_exists($dataFile)) {
 $members = json_decode(file_get_contents($dataFile), true) ?? [];
 $method  = $_SERVER["REQUEST_METHOD"];
 $id      = $_GET["id"] ?? null;
-$validStatuses = ["Active", "Frozen", "Expired"];
+$action  = $_GET["action"] ?? "";
+$includeDeleted = (($_GET["includeDeleted"] ?? "") === "1") && isAdmin();
+$validStatuses  = ["Active", "Frozen", "Expired"];
 
 switch ($method) {
     case "GET":
         $currentUser = getCurrentUser();
+
+        // Filter out soft-deleted members unless Admin explicitly requests history (?includeDeleted=1)
+        $visibleMembers = $includeDeleted
+            ? $members
+            : array_values(array_filter($members, fn($m) => empty($m["isDeleted"])));
 
         if ($currentUser !== null && ($currentUser["role"] ?? "") === "member") {
             $ownId = (string)($currentUser["memberId"] ?? "");
@@ -28,7 +35,7 @@ switch ($method) {
                 echo json_encode(["error" => "You can only view your own member profile."]);
                 exit;
             }
-            foreach ($members as $member) {
+            foreach ($visibleMembers as $member) {
                 if ((string)$member["id"] === $ownId) {
                     echo json_encode($id !== null ? $member : [$member]);
                     exit;
@@ -39,7 +46,7 @@ switch ($method) {
         }
 
         if ($id !== null) {
-            foreach ($members as $member) {
+            foreach ($visibleMembers as $member) {
                 if ((string)$member["id"] === (string)$id) {
                     echo json_encode($member);
                     exit;
@@ -49,7 +56,7 @@ switch ($method) {
             echo json_encode(["error" => "Member not found"]);
             exit;
         }
-        echo json_encode($members);
+        echo json_encode($visibleMembers);
         break;
 
     case "POST":
@@ -70,7 +77,8 @@ switch ($method) {
             "email"      => trim($input["email"]),
             "plan"       => $input["plan"],
             "status"     => $status,
-            "joinedDate" => date("Y-m-d")
+            "joinedDate" => date("Y-m-d"),
+            "isDeleted"  => false
         ];
         $members[] = $newMember;
         file_put_contents($dataFile, json_encode($members, JSON_PRETTY_PRINT));
@@ -85,9 +93,43 @@ switch ($method) {
             echo json_encode(["error" => "Member ID is required for update."]);
             exit;
         }
+
+        // Admin Restore soft-deleted member from history
+        if ($action === "restore") {
+            foreach ($members as &$member) {
+                if ((string)$member["id"] === (string)$id) {
+                    $member["isDeleted"] = false;
+                    $member["deletedAt"] = null;
+                    $member["deletedBy"] = null;
+                    file_put_contents($dataFile, json_encode($members, JSON_PRETTY_PRINT));
+
+                    if (is_file($usersFile)) {
+                        $users = json_decode(file_get_contents($usersFile), true);
+                        if (is_array($users)) {
+                            foreach ($users as &$u) {
+                                if ((string)($u["memberId"] ?? "") === (string)$id) {
+                                    $u["isDeleted"] = false;
+                                    $u["deletedAt"] = null;
+                                }
+                            }
+                            unset($u);
+                            file_put_contents($usersFile, json_encode($users, JSON_PRETTY_PRINT));
+                        }
+                    }
+
+                    echo json_encode($member);
+                    exit;
+                }
+            }
+            unset($member);
+            http_response_code(404);
+            echo json_encode(["error" => "Archived member not found."]);
+            exit;
+        }
+
         $input = json_decode(file_get_contents("php://input"), true);
         foreach ($members as &$member) {
-            if ((string)$member["id"] === (string)$id) {
+            if ((string)$member["id"] === (string)$id && empty($member["isDeleted"])) {
                 $member["name"]  = trim($input["name"] ?? $member["name"]);
                 $member["email"] = trim($input["email"] ?? $member["email"]);
                 $member["plan"]  = $input["plan"] ?? $member["plan"];
@@ -99,41 +141,56 @@ switch ($method) {
                 exit;
             }
         }
+        unset($member);
         http_response_code(404);
         echo json_encode(["error" => "Member not found."]);
         break;
 
     case "DELETE":
-        requireApiAdmin();
+        // Soft Delete: hide from active platform while preserving complete record in data/members.json
+        $admin = requireApiAdmin();
         if ($id === null) {
             http_response_code(400);
             echo json_encode(["error" => "Member ID is required for deletion."]);
             exit;
         }
-        $initialCount = count($members);
-        $members = array_values(array_filter($members, fn($m) => (string)$m["id"] !== (string)$id));
-        if (count($members) === $initialCount) {
+
+        $found = false;
+        $now = date("Y-m-d H:i");
+        foreach ($members as &$member) {
+            if ((string)$member["id"] === (string)$id && empty($member["isDeleted"])) {
+                $member["isDeleted"] = true;
+                $member["deletedAt"] = $now;
+                $member["deletedBy"] = $admin["name"] ?? "Admin";
+                $found = true;
+                break;
+            }
+        }
+        unset($member);
+
+        if (!$found) {
             http_response_code(404);
             echo json_encode(["error" => "Member not found."]);
             exit;
         }
         file_put_contents($dataFile, json_encode($members, JSON_PRETTY_PRINT));
 
-        // Cascade Cleanup 1: Remove member's class bookings & restore class spots
+        // Soft-cancel active class bookings & reopen spots (booking history remains in data/bookings.json)
         if (is_file($bookingsFile)) {
             $bookings = json_decode(file_get_contents($bookingsFile), true);
             if (is_array($bookings)) {
                 $freedCounts = [];
-                $remainingBookings = [];
-                foreach ($bookings as $b) {
-                    if ((string)$b["memberId"] === (string)$id) {
+                foreach ($bookings as &$b) {
+                    if ((string)$b["memberId"] === (string)$id && empty($b["isDeleted"])) {
+                        $b["isDeleted"]   = true;
+                        $b["cancelledAt"] = $now;
+                        $b["cancelledBy"] = $admin["name"] ?? "Admin";
                         $cid = (int)$b["classId"];
                         $freedCounts[$cid] = ($freedCounts[$cid] ?? 0) + 1;
-                    } else {
-                        $remainingBookings[] = $b;
                     }
                 }
-                file_put_contents($bookingsFile, json_encode($remainingBookings, JSON_PRETTY_PRINT));
+                unset($b);
+                file_put_contents($bookingsFile, json_encode($bookings, JSON_PRETTY_PRINT));
 
                 if (!empty($freedCounts) && is_file($classesFile)) {
                     $classes = json_decode(file_get_contents($classesFile), true);
@@ -152,19 +209,22 @@ switch ($method) {
             }
         }
 
-        // Cascade Cleanup 2: Remove linked member login account in users.json
+        // Soft-deactivate linked login account in users.json (preserved in history)
         if (is_file($usersFile)) {
             $users = json_decode(file_get_contents($usersFile), true);
             if (is_array($users)) {
-                $users = array_values(array_filter(
-                    $users,
-                    fn($u) => (string)($u["memberId"] ?? "") !== (string)$id
-                ));
+                foreach ($users as &$u) {
+                    if ((string)($u["memberId"] ?? "") === (string)$id && empty($u["isDeleted"])) {
+                        $u["isDeleted"] = true;
+                        $u["deletedAt"] = $now;
+                    }
+                }
+                unset($u);
                 file_put_contents($usersFile, json_encode($users, JSON_PRETTY_PRINT));
             }
         }
 
-        echo json_encode(["message" => "Member and associated bookings deleted successfully."]);
+        echo json_encode(["message" => "Member removed from platform and archived in history."]);
         break;
 
     default:
