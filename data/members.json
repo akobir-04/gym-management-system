@@ -1,26 +1,22 @@
 [
-  {
-    "id": "mem_1",
-    "name": "Akobirsho Sadshoev",
-    "email": "akobir@example.com",
-    "plan": "VIP",
-    "status": "Active",
-    "joinedDate": "2026-09-01"
-  },
-  {
-    "id": "mem_2",
-    "name": "Mehrowar Bozidov",
-    "email": "mehr@example.com",
-    "plan": "Pro",
-    "status": "Active",
-    "joinedDate": "2026-10-12"
-  },
-  {
-    "id": "mem_3",
-    "name": "Imomdod Odinaev",
-    "email": "imaS@example.com",
-    "plan": "Basic",
-    "status": "Active",
-    "joinedDate": "2026-11-01"
-  }
+    {
+        "id": "mem_3",
+        "name": "Imomdod Odinaev",
+        "email": "imaS@example.com",
+        "plan": "Basic",
+        "status": "Archived",
+        "previousStatus": "Active",
+        "joinedDate": "2026-11-01",
+        "isDeleted": true,
+        "deletedAt": "2026-12-22 15:34",
+        "deletedBy": "Akobir Admin"
+    },
+    {
+        "id": "mem_6b2a11c8c9e63",
+        "name": "Mehrowar Bozidov",
+        "email": "mehr.b@gmail.com",
+        "plan": "Pro",
+        "status": "Active",
+        "joinedDate": "2026-12-22"
+    }
 ]
