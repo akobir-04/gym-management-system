@@ -99,6 +99,8 @@ switch ($method) {
             foreach ($members as &$member) {
                 if ((string)$member["id"] === (string)$id) {
                     $member["isDeleted"] = false;
+                    $member["status"]    = $member["previousStatus"] ?? "Active";
+                    unset($member["previousStatus"]);
                     $member["deletedAt"] = null;
                     $member["deletedBy"] = null;
                     file_put_contents($dataFile, json_encode($members, JSON_PRETTY_PRINT));
@@ -159,9 +161,11 @@ switch ($method) {
         $now = date("Y-m-d H:i");
         foreach ($members as &$member) {
             if ((string)$member["id"] === (string)$id && empty($member["isDeleted"])) {
-                $member["isDeleted"] = true;
-                $member["deletedAt"] = $now;
-                $member["deletedBy"] = $admin["name"] ?? "Admin";
+                $member["previousStatus"] = $member["status"] ?? "Active";
+                $member["status"]         = "Archived";
+                $member["isDeleted"]      = true;
+                $member["deletedAt"]      = $now;
+                $member["deletedBy"]      = $admin["name"] ?? "Admin";
                 $found = true;
                 break;
             }

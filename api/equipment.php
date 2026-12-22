@@ -143,9 +143,11 @@ switch ($method) {
         $found = false;
         foreach ($equipment as &$e) {
             if ((string)$e["id"] === (string)$id && empty($e["isDeleted"])) {
-                $e["isDeleted"] = true;
-                $e["deletedAt"] = date("Y-m-d H:i");
-                $e["deletedBy"] = $admin["name"] ?? "Admin";
+                $e["previousStatus"] = $e["status"] ?? "Operational";
+                $e["status"]         = "Archived";
+                $e["isDeleted"]      = true;
+                $e["deletedAt"]      = date("Y-m-d H:i");
+                $e["deletedBy"]      = $admin["name"] ?? "Admin";
                 $found = true;
                 break;
             }
